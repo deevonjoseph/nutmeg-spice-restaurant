@@ -34,7 +34,7 @@
                                 <input type="password" name="password" id="password"
                                        class="form-control @error('password') is-invalid @enderror"
                                        autocomplete="current-password" required
-                                       minlength="8" aria-describedby="passwordError">
+                                       minlength="3" aria-describedby="passwordError">
                                 @error('password')
                                     <div class="invalid-feedback" id="passwordError">{{ $message }}</div>
                                 @enderror
@@ -59,9 +59,9 @@
                             <strong>Demo accounts</strong>
                             <dl>
                                 <dt>Owner</dt>
-                                <dd><code>admin@nutmegspice.test</code> · <code>password123</code></dd>
+                                <dd><code>admin@nutmegspice.test</code> · <code>123</code></dd>
                                 <dt>Member</dt>
-                                <dd><code>member@nutmegspice.test</code> · <code>password123</code></dd>
+                                <dd><code>member@nutmegspice.test</code> · <code>123</code></dd>
                             </dl>
                         </aside>
                     </div>

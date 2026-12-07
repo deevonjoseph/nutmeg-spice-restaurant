@@ -96,8 +96,8 @@
                     <h3 class="info-panel__subhead">Opening hours</h3>
                     <table class="hours-table">
                         <tbody>
-                            <tr><th scope="row">Monday – Friday</th><td>11:00 – 22:00</td></tr>
-                            <tr><th scope="row">Saturday</th><td>11:00 – 22:00</td></tr>
+                            <tr><th scope="row">Monday – Friday</th><td>11:00 AM – 10:00 PM</td></tr>
+                            <tr><th scope="row">Saturday</th><td>11:00 AM – 10:00 PM</td></tr>
                             <tr><th scope="row">Sunday</th><td>Closed</td></tr>
                         </tbody>
                     </table>
@@ -108,7 +108,7 @@
                         behind the building, off Young Street.
                     </p>
                     <a class="link-arrow" target="_blank" rel="noopener"
-                       href="https://www.openstreetmap.org/search?query=Carenage%20St%20George%27s%20Grenada">
+                       href="https://www.google.com/maps/search/?api=1&amp;query=Carenage%20St%20George%27s%20Grenada">
                         Open the map<span class="visually-hidden"> (opens in a new tab)</span>
                     </a>
                 </aside>

@@ -43,7 +43,7 @@
         <div class="row gy-3 text-center">
             <div class="col-12 col-md-4">
                 <p class="strip-label">Kitchen hours</p>
-                <p class="strip-value">Mon – Sat, 11:00 – 22:00</p>
+                <p class="strip-value">Mon – Sat, 11:00 AM – 10:00 PM</p>
             </div>
             <div class="col-12 col-md-4">
                 <p class="strip-label">Find us</p>
