@@ -24,7 +24,7 @@
                             &lt;{{ $message->email }}&gt;
                             <span aria-hidden="true">·</span>
                             <time datetime="{{ $message->created_at->toIso8601String() }}">
-                                {{ $message->created_at->format('D j M Y, H:i') }}
+                                {{ $message->created_at->format('D j M Y, g:i A') }}
                             </time>
                         </p>
 

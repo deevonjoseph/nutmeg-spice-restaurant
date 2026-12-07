@@ -249,8 +249,8 @@ function initOpenStatus() {
         status.classList.toggle('is-open', isOpen);
         status.classList.toggle('is-closed', !isOpen);
         text.textContent = isOpen
-            ? 'Open now — the kitchen serves until 22:00.'
-            : 'Closed now — we open at 11:00, Monday to Saturday.';
+            ? 'Open now — the kitchen serves until 10:00 PM.'
+            : 'Closed now — we open at 11:00 AM, Monday to Saturday.';
     };
 
     update();
