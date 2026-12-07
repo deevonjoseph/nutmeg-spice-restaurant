@@ -86,6 +86,19 @@ async function signOut() {
 
 const stamp = Date.now();
 
+const plainEmail = `smoke${stamp}@example.com`;
+const ajaxEmail = `smoke-ajax-${stamp}@example.com`;
+const plainSubject = `Smoke test ${stamp}`;
+const ajaxSubject = `Ajax smoke test ${stamp}`;
+
+// The two messages this run creates are found for cleanup by their unique
+// subject, never by their email. When the site is reached through a tunnel,
+// Cloudflare rewrites every address in the HTML into an obfuscated
+// /cdn-cgi/l/email-protection link, so a search for the email text silently
+// finds nothing. The subject line is rendered untouched.
+const markers = [plainSubject, ajaxSubject];
+const mine = (chunk) => markers.some((marker) => chunk.includes(marker));
+
 // 1. The login gate
 let r = await call('GET', '/');
 check('guest is sent to the login page', r.status === 302 && r.location?.includes('/login'),
@@ -115,8 +128,8 @@ check('menu is read from the database',
 r = await call('GET', '/contact');
 r = await call('POST', '/contact', {
   body: {
-    _token: token(r.text), name: 'Smoke Test', email: `smoke${stamp}@example.com`,
-    subject: `Smoke test ${stamp}`,
+    _token: token(r.text), name: 'Smoke Test', email: plainEmail,
+    subject: plainSubject,
     body: 'This message was written by the automated smoke test to confirm the form stores what it sends.',
   },
 });
@@ -125,8 +138,8 @@ check('contact form stores a message', r.status === 302 && r.location?.includes(
 r = await call('GET', '/contact');
 r = await call('POST', '/contact', {
   body: {
-    _token: token(r.text), name: 'Smoke Test', email: 'smoke-ajax@example.com',
-    subject: 'Ajax smoke test', body: 'Sent over Ajax by the automated smoke test.',
+    _token: token(r.text), name: 'Smoke Test', email: ajaxEmail,
+    subject: ajaxSubject, body: 'Sent over Ajax by the automated smoke test.',
   },
   headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
 });
@@ -143,37 +156,46 @@ r = await call('GET', '/admin/messages');
 check('inbox loads', r.status === 200 && r.text.includes('The inbox'), `status ${r.status}`);
 
 // Remove the two messages this run just wrote, so the demo inbox is left
-// exactly as it was found. The list is re-read after each pass: a tunnel in
-// front of the site can return a truncated inbox page, and deleting from a
-// half-parsed list would leave a row behind.
-const mineMarkers = [`smoke${stamp}@example.com`, 'smoke-ajax@example.com'];
+// exactly as it was found. Two things make this honest rather than hopeful:
+// the run's own subjects are the only things matched, and after deleting, the
+// inbox is re-read to confirm they are gone. `cleaned` is true only once both
+// created messages have been observed and then seen to be absent — so a page
+// that quietly hides them (a truncated read, or an email-obfuscating proxy)
+// fails the check instead of passing it. Each read carries a unique query
+// string so no intermediate cache can answer with a stale list.
+let seen = 0;
 let cleaned = false;
 
-for (let round = 1; round <= 3 && !cleaned; round++) {
-  const page = await call('GET', '/admin/messages');
+for (let round = 1; round <= 4 && !cleaned; round++) {
+  const page = await call('GET', `/admin/messages?probe=${stamp}-${round}`);
   const pageToken = token(page.text);
   const pending = page.text
     .split('<article class="admin-message')
     .slice(1)
-    .map((article) => ({
-      id: /\/admin\/messages\/(\d+)\/read/.exec(article)?.[1],
-      mine: mineMarkers.some((marker) => article.includes(marker)),
+    .map((chunk) => ({
+      id: /\/admin\/messages\/(\d+)\/read/.exec(chunk)?.[1],
+      mine: mine(chunk),
     }))
     .filter((entry) => entry.id && entry.mine);
 
-  if (!pending.length) {
-    cleaned = true;
-    break;
-  }
+  seen += pending.length;
 
   for (const entry of pending) {
     await call('POST', `/admin/messages/${entry.id}`, {
       body: { _token: pageToken, _method: 'DELETE' },
     });
   }
+
+  const after = await call('GET', `/admin/messages?probe=${stamp}-${round}-verify`);
+  const left = after.text
+    .split('<article class="admin-message')
+    .slice(1)
+    .filter((chunk) => mine(chunk));
+
+  cleaned = left.length === 0 && seen >= 2;
 }
 
-check('test messages are cleaned up', cleaned);
+check('test messages are cleaned up', cleaned, `created 2, saw ${seen}`);
 
 // 5. Menu CRUD round-trip, cleaned up afterwards
 const dishName = `Smoke Dish ${stamp}`;

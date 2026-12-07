@@ -138,6 +138,11 @@ node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running s
 BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
 ```
 
+The smoke test creates a message and a dish, then removes them again and re-reads the inbox to prove
+the demo data is exactly as it found it. It matches its own messages by their unique subject, not by
+email — a tunnel in front of the site rewrites email addresses, and a search for them would silently
+find nothing.
+
 ---
 
 ## Security
