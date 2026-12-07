@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Nutmeg and Spice">
+  <circle cx="32" cy="32" r="32" fill="#b4441c"/>
+  <text x="32" y="43" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-weight="700"
+        fill="#fbf6ec" text-anchor="middle">N</text>
+</svg>

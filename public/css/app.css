@@ -1,0 +1,481 @@
+/*
+|--------------------------------------------------------------------------
+| Nutmeg & Spice — site styles
+|--------------------------------------------------------------------------
+| One stylesheet, written mobile-first. Bootstrap is loaded first in the
+| layout for its grid and components; the rules here give the site its own
+| voice and, where they need to, override Bootstrap's defaults.
+|
+| Sections, in order:
+|   1. Design tokens
+|   2. Base elements and typography
+|   3. Skip link and accessibility helpers
+|   4. Navigation
+|   5. Buttons
+|   6. Forms
+|   7. Cards and content blocks
+|   8. Hero and home page
+|   9. Authentication screens
+|  10. Footer
+|  11. Responsive rules
+*/
+
+/* 1. Design tokens ------------------------------------------------------- */
+
+:root {
+    --cream: #fbf6ec;
+    --paper: #ffffff;
+    --ink: #1e1712;
+    --ink-soft: #5a4b3f;
+    --spice: #b4441c;
+    --spice-dark: #8f3414;
+    --nutmeg: #8a5a2b;
+    --palm: #2f5d4f;
+    --gold: #e0a106;
+    --line: #e4d9c7;
+
+    --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    --radius: 10px;
+    --shadow-soft: 0 10px 30px rgba(30, 23, 18, 0.08);
+    --nav-height: 72px;
+}
+
+/* 2. Base elements and typography --------------------------------------- */
+
+body {
+    background-color: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+}
+
+a {
+    color: var(--spice);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: color 0.18s ease;
+}
+
+a:hover {
+    color: var(--spice-dark);
+}
+
+img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Small uppercase label above a heading. */
+.eyebrow {
+    margin: 0 0 0.5rem;
+    color: var(--spice);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.display-title {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    margin-bottom: 0.5rem;
+}
+
+.lead-text {
+    color: var(--ink-soft);
+    font-size: 1.02rem;
+    max-width: 46ch;
+}
+
+.section-heading {
+    font-size: clamp(1.7rem, 3.4vw, 2.4rem);
+    margin-bottom: 0.75rem;
+}
+
+/* 3. Skip link and accessibility helpers -------------------------------- */
+
+.skip-link {
+    position: absolute;
+    top: -60px;
+    left: 1rem;
+    z-index: 2000;
+    padding: 0.6rem 1rem;
+    background: var(--ink);
+    color: #fff;
+    border-radius: 0 0 var(--radius) var(--radius);
+    transition: top 0.18s ease;
+}
+
+.skip-link:focus {
+    top: 0;
+    color: #fff;
+}
+
+.site-main {
+    min-height: 60vh;
+}
+
+/* 4. Navigation ---------------------------------------------------------- */
+
+.site-nav {
+    background-color: rgba(251, 246, 236, 0.94);
+    border-bottom: 1px solid var(--line);
+    backdrop-filter: blur(8px);
+    padding-top: 0.5rem;
+    padding-bottom: 0.5rem;
+}
+
+.navbar-brand {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin-right: 1.5rem;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--spice);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 700;
+    flex: 0 0 auto;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+}
+
+.brand-text strong {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    color: var(--ink);
+}
+
+.brand-text small {
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.site-nav .nav-link {
+    color: var(--ink);
+    font-size: 0.95rem;
+    font-weight: 500;
+    padding: 0.45rem 0.85rem;
+    border-radius: 999px;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.site-nav .nav-link:hover,
+.site-nav .nav-link:focus-visible {
+    background-color: rgba(180, 68, 28, 0.1);
+    color: var(--spice);
+}
+
+.site-nav .nav-link--accent {
+    color: var(--spice);
+    font-weight: 600;
+}
+
+.nav-signout {
+    border-radius: 999px;
+}
+
+/* 5. Buttons ------------------------------------------------------------- */
+
+.btn {
+    border-radius: 8px;
+    font-weight: 600;
+    padding: 0.6rem 1.35rem;
+    transition: background-color 0.18s ease, border-color 0.18s ease,
+        color 0.18s ease, transform 0.12s ease;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.btn-spice {
+    background-color: var(--spice);
+    border-color: var(--spice);
+    color: #fff;
+}
+
+.btn-spice:hover,
+.btn-spice:focus {
+    background-color: var(--spice-dark);
+    border-color: var(--spice-dark);
+    color: #fff;
+}
+
+.btn-outline-dark:hover {
+    background-color: var(--ink);
+}
+
+/* 6. Forms --------------------------------------------------------------- */
+
+.form-control,
+.form-select {
+    border-color: var(--line);
+    border-radius: 8px;
+    padding: 0.65rem 0.9rem;
+    font-size: 1rem;
+    background-color: var(--paper);
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--spice);
+    box-shadow: 0 0 0 0.2rem rgba(180, 68, 28, 0.18);
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.92rem;
+    margin-bottom: 0.35rem;
+}
+
+.form-text {
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+}
+
+.invalid-feedback {
+    color: var(--spice-dark);
+}
+
+/* 7. Cards and content blocks ------------------------------------------- */
+
+.card {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background-color: var(--paper);
+}
+
+.auth-card {
+    max-width: 560px;
+    margin-inline: auto;
+}
+
+.demo-note {
+    margin-top: 1.5rem;
+    padding: 1rem 1.1rem;
+    background: rgba(224, 161, 6, 0.12);
+    border: 1px dashed rgba(224, 161, 6, 0.55);
+    border-radius: var(--radius);
+    font-size: 0.9rem;
+}
+
+.demo-note dl {
+    margin: 0.5rem 0 0;
+}
+
+.demo-note dt {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-soft);
+}
+
+.demo-note dd {
+    margin: 0 0 0.4rem;
+}
+
+.demo-note code {
+    background: rgba(255, 255, 255, 0.75);
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+}
+
+/* 8. Hero and home page -------------------------------------------------- */
+
+.hero {
+    padding: clamp(2.5rem, 6vw, 5rem) 0;
+}
+
+.hero-title {
+    font-size: clamp(2.1rem, 5vw, 3.4rem);
+    font-weight: 700;
+    margin-bottom: 1rem;
+}
+
+.hero-text {
+    color: var(--ink-soft);
+    font-size: 1.06rem;
+    max-width: 52ch;
+}
+
+.hero-figure {
+    margin: 0;
+}
+
+.hero-image {
+    width: 100%;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    background-color: var(--line);
+}
+
+.hero-caption {
+    margin-top: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.strip {
+    background-color: var(--ink);
+    color: var(--cream);
+    padding: 1.75rem 0;
+}
+
+.strip-label {
+    margin: 0;
+    font-size: 0.75rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--gold);
+}
+
+.strip-value {
+    margin: 0.25rem 0 0;
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+}
+
+.strip-value a {
+    color: var(--cream);
+}
+
+/* 9. Authentication screens ---------------------------------------------- */
+
+.auth-screen {
+    padding: clamp(2rem, 5vw, 4rem) 0;
+    background:
+        radial-gradient(1200px 500px at 15% -10%, rgba(224, 161, 6, 0.16), transparent 60%),
+        radial-gradient(900px 400px at 100% 0%, rgba(180, 68, 28, 0.12), transparent 55%);
+}
+
+.auth-switch {
+    margin-top: 1.1rem;
+    font-size: 0.95rem;
+    color: var(--ink-soft);
+}
+
+.min-vh-75 {
+    min-height: 75vh;
+}
+
+/* 10. Footer ------------------------------------------------------------- */
+
+.site-footer {
+    background-color: var(--ink);
+    color: #d9cfc3;
+    padding: clamp(2.25rem, 5vw, 3.5rem) 0 1.5rem;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.footer-brand {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    color: var(--cream);
+    margin-bottom: 0.5rem;
+}
+
+.footer-heading {
+    font-family: var(--font-body);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 0.75rem;
+}
+
+.footer-text {
+    font-size: 0.93rem;
+    color: #d9cfc3;
+}
+
+.footer-text a,
+.footer-link {
+    color: var(--cream);
+    text-decoration: none;
+}
+
+.footer-text a:hover,
+.footer-link:hover {
+    color: var(--gold);
+}
+
+.footer-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    font-size: 0.93rem;
+}
+
+.footer-list li + li {
+    margin-top: 0.35rem;
+}
+
+.footer-note {
+    margin: 2rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    font-size: 0.82rem;
+    color: #a4988a;
+}
+
+/* 11. Responsive rules --------------------------------------------------- */
+
+@media (max-width: 991.98px) {
+    .site-nav .nav-link {
+        padding: 0.6rem 0.25rem;
+    }
+
+    .site-nav .btn,
+    .site-nav .nav-signout {
+        margin-top: 0.35rem;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .hero-image {
+        aspect-ratio: 1 / 1;
+    }
+}
+
+/* Honour the reader's motion preference: the site is calm to begin with,
+   and nothing here is needed to understand the page. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

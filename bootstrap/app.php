@@ -12,7 +12,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // Anyone who reaches a protected page without a session is sent to
+        // the login page, which is what the brief asks for.
+        $middleware->redirectGuestsTo('/login');
+
+        // 'admin' restricts a route to accounts with the admin role.
+        $middleware->alias([
+            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

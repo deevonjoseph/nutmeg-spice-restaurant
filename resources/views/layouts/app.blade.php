@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Nutmeg & Spice — a Grenadian kitchen in St. George's serving Oil Down, roti, fresh snapper and island drinks.">
+    <meta name="theme-color" content="#fbf6ec">
+    <title>{{ $title ?? 'Nutmeg & Spice' }} · Nutmeg &amp; Spice</title>
+
+    <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+
+    {{-- Fonts: Fraunces for headings, Inter for everything else. --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    {{-- Bootstrap supplies the grid and the components; the identity comes
+         from css/app.css, which is loaded afterwards so it can override. --}}
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+
+    @stack('head')
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<nav class="navbar navbar-expand-lg site-nav" aria-label="Main">
+    <div class="container">
+        <a class="navbar-brand" href="{{ url('/') }}">
+            <span class="brand-mark" aria-hidden="true">N</span>
+            <span class="brand-text">
+                <strong>Nutmeg &amp; Spice</strong>
+                <small>St. George's · Grenada</small>
+            </span>
+        </a>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#primaryNav"
+                aria-controls="primaryNav" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="primaryNav">
+            <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+                <li class="nav-item"><a class="nav-link" href="{{ url('/') }}">Home</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url('/about') }}">About</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url('/menu') }}">Menu</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url('/gallery') }}">Gallery</a></li>
+                <li class="nav-item"><a class="nav-link" href="{{ url('/contact') }}">Contact</a></li>
+
+                @auth
+                    @if (auth()->user()->isAdmin())
+                        <li class="nav-item"><a class="nav-link nav-link--accent" href="{{ url('/admin') }}">Dashboard</a></li>
+                    @endif
+                    <li class="nav-item ms-lg-2">
+                        <form method="POST" action="{{ route('logout') }}" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-dark btn-sm nav-signout"
+                                    title="Sign out of your account">Sign out</button>
+                        </form>
+                    </li>
+                @else
+                    <li class="nav-item ms-lg-2"><a class="nav-link" href="{{ route('login') }}">Sign in</a></li>
+                    <li class="nav-item ms-lg-1">
+                        <a class="btn btn-spice btn-sm" href="{{ route('register') }}">Register</a>
+                    </li>
+                @endauth
+            </ul>
+        </div>
+    </div>
+</nav>
+
+@if (session('status'))
+    <div class="container mt-3">
+        <div class="alert alert-success alert-dismissible fade show" role="status">
+            {{ session('status') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Dismiss"></button>
+        </div>
+    </div>
+@endif
+
+<main id="main" class="site-main">
+    @yield('content')
+</main>
+
+<footer class="site-footer">
+    <div class="container">
+        <div class="row gy-4">
+            <div class="col-12 col-lg-4">
+                <p class="footer-brand">Nutmeg &amp; Spice</p>
+                <p class="footer-text">
+                    A small Grenadian kitchen on the Carenage, cooking the food we grew up
+                    with since 2019.
+                </p>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <h2 class="footer-heading">Visit</h2>
+                <address class="footer-text">
+                    12 Carenage Road<br>
+                    St. George's, Grenada<br>
+                    <a href="tel:+14734401234">+1 (473) 440-1234</a>
+                </address>
+                <a class="footer-link"
+                   href="https://www.openstreetmap.org/search?query=Carenage%20St%20George%27s%20Grenada"
+                   target="_blank" rel="noopener">Open in maps
+                    <span class="visually-hidden">(opens in a new tab)</span></a>
+            </div>
+
+            <div class="col-6 col-lg-2">
+                <h2 class="footer-heading">Hours</h2>
+                <p class="footer-text">
+                    Mon – Sat<br>11:00 – 22:00<br>
+                    Sunday closed
+                </p>
+            </div>
+
+            <div class="col-12 col-lg-3">
+                <h2 class="footer-heading">Elsewhere</h2>
+                <ul class="footer-list">
+                    <li><a class="footer-link" href="https://www.instagram.com/" target="_blank" rel="noopener">Instagram<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+                    <li><a class="footer-link" href="https://www.facebook.com/" target="_blank" rel="noopener">Facebook<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+                    <li><a class="footer-link" href="https://www.tripadvisor.com/" target="_blank" rel="noopener">TripAdvisor<span class="visually-hidden"> (opens in a new tab)</span></a></li>
+                </ul>
+            </div>
+        </div>
+
+        <p class="footer-note">
+            &copy; {{ date('Y') }} Nutmeg &amp; Spice. A fictional restaurant built for CIT coursework.
+        </p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ asset('js/app.js') }}" defer></script>
+@stack('scripts')
+</body>
+</html>
