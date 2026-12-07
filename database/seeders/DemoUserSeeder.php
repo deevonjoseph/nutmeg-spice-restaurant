@@ -20,7 +20,7 @@ class DemoUserSeeder extends Seeder
             ['email' => 'admin@nutmegspice.test'],
             [
                 'name' => 'Chef Antoine',
-                'password' => 'password123',
+                'password' => '123',
                 'role' => User::ROLE_ADMIN,
             ],
         );
@@ -29,7 +29,7 @@ class DemoUserSeeder extends Seeder
             ['email' => 'member@nutmegspice.test'],
             [
                 'name' => 'Guest Diner',
-                'password' => 'password123',
+                'password' => '123',
                 'role' => User::ROLE_MEMBER,
             ],
         );

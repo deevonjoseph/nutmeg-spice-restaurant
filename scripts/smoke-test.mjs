@@ -16,8 +16,8 @@
  */
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost/nutmeg-spice-restaurant/public').replace(/\/$/, '');
-const ADMIN = { email: 'admin@nutmegspice.test', password: 'password123' };
-const MEMBER = { email: 'member@nutmegspice.test', password: 'password123' };
+const ADMIN = { email: 'admin@nutmegspice.test', password: '123' };
+const MEMBER = { email: 'member@nutmegspice.test', password: '123' };
 
 const jar = new Map();
 const results = [];
