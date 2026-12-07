@@ -700,7 +700,7 @@ of what it adds, what it fixes and how it was verified.
 | #3 | `feat/pages` | `91c0cbd` | Five pages, the database-driven menu, the gallery lightbox, the Ajax contact form |
 | #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 21 feature tests |
 | #5 | `docs/report` | `06f0c7a` | This report and the README |
-| #6 | `fix/smoke-test-cleanup` | — | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
+| #6 | `fix/smoke-test-cleanup` | `2f48b42` | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
