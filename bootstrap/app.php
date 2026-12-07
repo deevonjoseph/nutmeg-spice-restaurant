@@ -16,6 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
         // the login page, which is what the brief asks for.
         $middleware->redirectGuestsTo('/login');
 
+        // The published copy is reached through a tunnel that runs on this
+        // machine, so the proxy is always loopback. Trusting only loopback
+        // means a forwarded scheme (X-Forwarded-Proto) is honoured — keeping
+        // generated links on https — without letting an outside client spoof
+        // forwarded headers.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         // 'admin' restricts a route to accounts with the admin role.
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,

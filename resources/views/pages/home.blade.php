@@ -14,7 +14,8 @@
                     generations.
                 </p>
 
-                <p class="open-status" data-open-now role="status">
+                <p class="open-status" data-open-now role="status" tabindex="0"
+                   data-tooltip="The kitchen's hours are calculated in Grenada time. Grenada does not observe daylight saving.">
                     <span class="open-dot" aria-hidden="true"></span>
                     <span data-open-text>Checking the kitchen hours…</span>
                 </p>
