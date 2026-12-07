@@ -560,7 +560,10 @@ recorded in § 6.5.
 wrong password, signing in, all five pages, the menu contents, the contact form both as a plain POST
 and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create → appears on the public
 menu → edit to hidden → delete → gone), the member's 403, and the four static assets. It deletes the
-messages and the dish it creates, so the demo data is untouched.
+messages and the dish it creates, so the demo data is untouched — and it proves it: after deleting,
+it re-reads the inbox and passes only once the two messages it created are gone. The messages are
+found by their unique subject rather than their email, because a tunnel in front of the site rewrites
+addresses in the HTML (the bug in § 6.5).
 
 The same script takes a `BASE_URL`, which is how the hosted site is verified:
 
@@ -595,6 +598,7 @@ BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scrip
 | A gallery photograph's caption did not match the picture | Caption written before the image was chosen | Replaced with a photograph that matches the caption, credit updated |
 | The inbox test failed intermittently | `MessageFactory` set `is_read` with a 30% random chance | Pinned `is_read => false` in the test |
 | The "Add a dish" button crowded the page header | Button placed inside the header block | Moved below the dashboard sub-navigation |
+| The smoke test reported a clean inbox but left two messages behind on the hosted site | Behind the Cloudflare tunnel, Cloudflare's email obfuscation rewrote every address in the HTML to a `/cdn-cgi/l/email-protection` link, so the test's email search matched nothing and its cleanup deleted nothing — yet it passed | Match each run's unique subject line instead of its email, and re-read the inbox to prove the messages are gone before the check can pass |
 | The stale `ExampleTest` expected `/` to return 200 | The login gate now redirects `/` by design | Replaced with the three real suites |
 
 ### 6.6 Deployment
@@ -649,10 +653,16 @@ Two honest limitations, both of which belong in the record:
 - It is a demonstration link, not a production host. Moving to a permanent host means pointing
   Laravel at a managed MySQL database and the `public/` directory — no application code changes.
 
-One artefact of the tunnel is worth recording because it produced a real test bug: a tunnel proxy
-occasionally closes a reused keep-alive socket mid-response, which made the Node smoke test fail with
-`UND_ERR_SOCKET`. The test now sends `Connection: close` and retries **reads** only — never a POST,
-which could double-create a dish or a message.
+Two artefacts of running behind a tunnel are worth recording, because both produced real findings.
+The first is a test bug: a tunnel proxy occasionally closes a reused keep-alive socket mid-response,
+which made the Node smoke test fail with `UND_ERR_SOCKET`. The test now sends `Connection: close` and
+retries **reads** only — never a POST, which could double-create a dish or a message.
+
+The second is Cloudflare's **email obfuscation**. On the hosted site Cloudflare rewrites every address
+in the HTML into a `/cdn-cgi/l/email-protection` link — markup that never appears on `localhost`. This
+is exactly why the smoke test now finds its own messages by subject rather than by email (§ 6.5):
+handed the obfuscated inbox page, an email search matches nothing, so a cleanup built on email would
+silently do nothing.
 
 ### 6.7 Verification on the hosted address
 
@@ -689,7 +699,8 @@ of what it adds, what it fixes and how it was verified.
 | #2 | `feat/auth` | `db1d478` | Login gate, registration, sessions, site layout, the CSS system, the first fourteen photographs |
 | #3 | `feat/pages` | `91c0cbd` | Five pages, the database-driven menu, the gallery lightbox, the Ajax contact form |
 | #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 21 feature tests |
-| #5 | `docs/report` | — | This report and the README |
+| #5 | `docs/report` | `06f0c7a` | This report and the README |
+| #6 | `fix/smoke-test-cleanup` | — | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
