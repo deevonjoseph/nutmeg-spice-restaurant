@@ -13,8 +13,8 @@ menu and a contact form that stores messages.
 | **Source code** | https://github.com/deevonjoseph/nutmeg-spice-restaurant |
 | **Framework** | Laravel 13.45.0 on PHP 8.5.12 |
 | **Database** | MariaDB 10.11.16 (`nutmeg_spice`) |
-| **Demo owner account** | `admin@nutmegspice.test` / `password123` |
-| **Demo member account** | `member@nutmegspice.test` / `password123` |
+| **Demo owner account** | `admin@nutmegspice.test` / `123` |
+| **Demo member account** | `member@nutmegspice.test` / `123` |
 
 ---
 
@@ -48,7 +48,7 @@ them from the dashboard without touching the code.
 | 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 11 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
-| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — four feature branches, four merged PRs |
+| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — eight feature branches, eight merged PRs |
 | 9 | Public hosting with a working link | § 6.6, § 6.7 — Cloudflare tunnel |
 | 10 | A report covering the project end to end | this document |
 
@@ -104,10 +104,10 @@ photographs are real, openly licensed pictures of Caribbean food and kitchens, c
 
 - **Menu** — four sections, sixteen dishes: five mains (Oil Down EC$28, Chicken Roti EC$22, Grilled
   Snapper EC$38, Curry Lambie EC$34, Stewed Oxtail EC$36), four sides, four drinks, three desserts.
-- **Hours** — Tuesday to Sunday, lunch and dinner; closed Monday.
+- **Hours** — Monday to Saturday, 11:00 AM to 10:00 PM; closed Sunday.
 - **Address** — the Carenage, St. George's, Grenada. A map link opens the location in the visitor's
   own maps application.
-- **Photography** — fourteen openly licensed photographs, credited in the README.
+- **Photography** — twenty-five openly licensed photographs, credited in the README.
 
 ---
 
@@ -701,6 +701,8 @@ of what it adds, what it fixes and how it was verified.
 | #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 21 feature tests |
 | #5 | `docs/report` | `06f0c7a` | This report and the README |
 | #6 | `fix/smoke-test-cleanup` | `2f48b42` | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
+| #7 | `docs/pr6-hash` | `de6207c` | Recorded the PR #6 merge commit in the version-control table |
+| #8 | `feat/site-polish` | *(see repository)* | Twelve-hour clocks, Google Maps links, the demo password simplified to `123`, a nutmeg logo in the navbar, and a photograph for every dish |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
@@ -739,9 +741,10 @@ worth more than the fix.
 
 **The photographs** were a slow, unglamorous job. Unsplash blocked automated downloads, so I searched
 Openverse, Flickr and Wikimedia for openly licensed Caribbean food, then spent a second pass matching
-each picture to the dish it actually shows. Oil Down has no openly licensed photograph that I could
-find, so it is served without one; an unrelated picture would have been dishonest. Breadfruit is a
-picture of the fruit on the tree rather than on a plate — accurate, if not appetising.
+each picture to the dish it actually shows. Two dishes have no openly licensed photograph of the
+finished plate that I could find; for those I show the ingredient the dish is built from — breadfruit
+in coconut milk for Oil Down, and the bark and spices for Mauby — rather than a picture of a different
+dish, which would have been dishonest.
 
 **Deployment by tunnel** has a real limitation: the URL is temporary. I kept the deployment steps in
 the README so the site can be brought back up in two commands, and noted the move to a permanent host
@@ -780,7 +783,8 @@ two-character mistake with a visible, trust-damaging result on a restaurant menu
    a message being written, a dish being hidden. Unit-testing a helper would not have found the
    problems that mattered.
 4. **Content honesty matters.** A wrong price or an unrelated photograph is a lie on a restaurant
-   site. Where the honest option was less pretty — no Oil Down photograph — the honest option won.
+   site. Where no photograph of the dish itself existed, showing the ingredient it is built from was
+   the honest choice; showing a different dish would not have been.
 
 ### 7.5 Conclusion
 
@@ -789,6 +793,6 @@ a menu that lives in MySQL and is edited from a dashboard, a contact form whose 
 read and answered, and a design that is responsive, accessible and specific to the restaurant rather
 than to a template. It is built on Laravel with the security the brief asks for — hashed passwords,
 bound queries, CSRF tokens, validation on every write, and two locks on the owner's tools — and it is
-versioned in four feature branches merged through four pull requests. The site is deployed and
+versioned phase by phase on feature branches merged through pull requests. The site is deployed and
 verified over HTTPS at the address at the top of this report, and every claim in this document can be
 checked against the repository, the test suites and the live site.

@@ -7,8 +7,8 @@ Built with Laravel 13 and MySQL for the Web Design final project (2026).
 
 | Demo account | Email | Password |
 | --- | --- | --- |
-| Owner (admin) | `admin@nutmegspice.test` | `password123` |
-| Guest diner (member) | `member@nutmegspice.test` | `password123` |
+| Owner (admin) | `admin@nutmegspice.test` | `123` |
+| Guest diner (member) | `member@nutmegspice.test` | `123` |
 
 The site is behind a login gate, as the brief requires: every public page redirects to `/login`
 until you sign in, and only an `admin` account sees the dashboard.
@@ -88,7 +88,7 @@ database/
 public/
   css/app.css                   1,410 lines, 21 numbered sections
   js/app.js                     429 lines, 11 features
-  images/                       14 photographs (see credits below)
+  images/                       25 photographs (see credits below)
 
 resources/views/
   layouts/app.blade.php         shell: skip link, nav, flash messages, footer
@@ -178,9 +178,22 @@ All photographs are openly licensed and credited here as their licences require.
 | `menu-icecream.jpg` | Vanilla ice cream with caramel | Nikolas Moya | CC BY 2.0 | [Flickr](https://www.flickr.com/photos/70997575@N03/9890290903) |
 | `menu-pudding.jpg` | Sweet potato pudding | Glory Foods | CC BY 2.0 | [Flickr](https://www.flickr.com/photos/60211531@N08/6522322175) |
 | `menu-breadfruit.jpg` | Breadfruit | Henrique Vicente | CC0 1.0 | [Flickr](https://www.flickr.com/photos/51314820@N00/70294983) |
+| `logo-nutmeg.jpg` | Nutmeg fruit, seed and aril | Slashme | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Nutmeg_fruit_seed_and_aril.jpg) |
+| `menu-oildown.jpg` | Breadfruit theeyal | Sanjoykanneth | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:BREADFRUIT_THEEYAL.JPG) |
+| `menu-snapper.jpg` | Grilled snapper and sardines | Alpha | CC BY-SA 2.0 | [Flickr](https://www.flickr.com/photos/avlxyz/4091835039) |
+| `menu-lambie.jpg` | Cayman conch fritters | Jack Kennard | CC BY 2.0 | [Flickr](https://www.flickr.com/photos/javajoba/3876175119) |
+| `menu-oxtail.jpg` | Oxtail stew | Kent Wang | CC BY-SA 2.0 | [Flickr](https://www.flickr.com/photos/kentwang/196776046) |
+| `menu-macaroni.jpg` | Macaroni pie | Wendy Harman | CC BY 2.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Macaroni_pie_1.jpg) |
+| `menu-mauby.jpg` | Mauby bark with cinnamon and bay leaf | anaxmedia | CC BY-SA 2.0 | [Flickr](https://www.flickr.com/photos/aneil4lom/52910773709) |
+| `menu-sorrel.jpg` | Roselle drink | Nsfcom | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Roselle_drink.JPG) |
+| `menu-cocoa-tea.jpg` | Hot chocolate | Steve Buissinne | CC0 1.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Hot-chocolate-1058197.jpg) |
+| `menu-coconut-water.jpg` | Young coconut drink | Shameelnurani313 | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Young_Coconut_Drink.jpg) |
+| `menu-black-cake.jpg` | Trinidad and Tobago-style black cake | Guettarda | CC BY-SA 4.0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Trinidad_and_Tobago-style_black_cake.jpg) |
 
-Oil Down is served without a photograph: no openly licensed photograph of the dish exists, and
-attaching an unrelated picture would misrepresent the food.
+Two dishes are shown as the thing they are made from rather than as a finished plate, because no
+openly licensed photograph of the dish itself could be found: Oil Down uses a picture of breadfruit
+cooked in coconut milk (its defining ingredient) and Mauby uses a picture of the bark and spices it
+is brewed from. Showing the ingredients is honest; showing a different dish would not be.
 
 ---
 
