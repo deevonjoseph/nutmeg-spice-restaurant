@@ -27,7 +27,8 @@
 <nav class="navbar navbar-expand-lg site-nav" aria-label="Main">
     <div class="container">
         <a class="navbar-brand" href="{{ url('/') }}">
-            <span class="brand-mark" aria-hidden="true">N</span>
+            <img class="brand-mark" src="{{ asset('images/logo-nutmeg.jpg') }}"
+                 alt="" width="38" height="38" decoding="async">
             <span class="brand-text">
                 <strong>Nutmeg &amp; Spice</strong>
                 <small>St. George's · Grenada</small>
@@ -108,7 +109,7 @@
                     <a href="tel:+14734401234">+1 (473) 440-1234</a>
                 </address>
                 <a class="footer-link"
-                   href="https://www.openstreetmap.org/search?query=Carenage%20St%20George%27s%20Grenada"
+                   href="https://www.google.com/maps/search/?api=1&amp;query=Carenage%20St%20George%27s%20Grenada"
                    target="_blank" rel="noopener">Open in maps
                     <span class="visually-hidden">(opens in a new tab)</span></a>
             </div>
