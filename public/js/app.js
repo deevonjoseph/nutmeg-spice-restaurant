@@ -3,15 +3,19 @@
 | Nutmeg & Spice — site scripts
 |--------------------------------------------------------------------------
 | Plain JavaScript, loaded with defer so it runs after the HTML is parsed.
-| Bootstrap's bundle is loaded just before this file in the layout and
-| provides the tooltip and alert components used below.
+| Bootstrap's bundle and jQuery are loaded before it in the layout.
 |
-| What lives here:
-|   1. Tooltips on any element that asks for one
-|   2. Client-side validation for forms marked with data-validate
-|   3. Password confirmation matching on the registration form
+| Sections:
+|   1. Tooltips
+|   2. Client-side form validation
+|   3. Password confirmation matching
 |   4. Dismissible flash messages
-|   5. Smooth scrolling for in-page links
+|   5. Smooth scrolling
+|   6. Reveal on scroll
+|   7. "Open now" status
+|   8. Menu filtering and search
+|   9. Gallery lightbox
+|  10. Contact form over Ajax (jQuery)
 */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -19,6 +23,11 @@ document.addEventListener('DOMContentLoaded', function () {
     initValidation();
     initPasswordMatch();
     initSmoothScroll();
+    initReveal();
+    initOpenStatus();
+    initMenuFilter();
+    initLightbox();
+    initContactForm();
 });
 
 /* 1. Tooltips ------------------------------------------------------------ */
@@ -34,8 +43,8 @@ function initTooltips() {
 }
 
 /* 2. Client-side validation ----------------------------------------------
-   The server validates again on submit, so this is a courtesy that saves a
-   round trip rather than the only line of defence. */
+   The server validates again on submit, so this saves a round trip rather
+   than being the only line of defence. */
 
 function initValidation() {
     document.querySelectorAll('form[data-validate]').forEach(function (form) {
@@ -52,16 +61,14 @@ function initValidation() {
 }
 
 function focusFirstInvalid(form) {
-    var firstInvalid = form.querySelector(':invalid:not(:nth-of-type(1))') || form.querySelector(':invalid');
+    var invalid = form.querySelector(':invalid');
 
-    if (firstInvalid) {
-        firstInvalid.focus();
+    if (invalid) {
+        invalid.focus();
     }
 }
 
-/* 3. Password confirmation -----------------------------------------------
-   Keeps the two fields on the registration form honest before the request
-   is sent, using the browser's own setCustomValidity message. */
+/* 3. Password confirmation ----------------------------------------------- */
 
 function initPasswordMatch() {
     var password = document.getElementById('password');
@@ -80,14 +87,11 @@ function initPasswordMatch() {
     password.addEventListener('input', check);
 }
 
-/* 4. Flash messages ------------------------------------------------------
-   Bootstrap already handles the close button; this also dismisses the
-   message on its own after a few seconds so it does not sit on the page. */
+/* 4. Flash messages ------------------------------------------------------ */
 
 document.querySelectorAll('.alert-dismissible').forEach(function (alert) {
     window.setTimeout(function () {
-        var instance = bootstrap.Alert.getOrCreateInstance(alert);
-        instance.close();
+        bootstrap.Alert.getOrCreateInstance(alert).close();
     }, 6000);
 });
 
@@ -106,5 +110,299 @@ function initSmoothScroll() {
             target.scrollIntoView({ behavior: 'smooth', block: 'start' });
             target.focus({ preventScroll: true });
         });
+    });
+}
+
+/* 6. Reveal on scroll ----------------------------------------------------
+   Elements marked with data-reveal fade up the first time they enter the
+   viewport. The hidden state is applied here, so with JavaScript off every
+   element stays visible. */
+
+function initReveal() {
+    var targets = document.querySelectorAll('[data-reveal]');
+
+    if (!targets.length || !('IntersectionObserver' in window)) {
+        return;
+    }
+
+    var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('is-revealed');
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+
+    targets.forEach(function (target) {
+        observer.observe(target);
+    });
+}
+
+/* 7. "Open now" status ---------------------------------------------------
+   Read from the reader's clock in the restaurant's own time zone, so the
+   message is correct wherever the page is opened. Kitchen hours are Monday
+   to Saturday, 11:00 to 22:00, Atlantic Standard Time. */
+
+function initOpenStatus() {
+    var status = document.querySelector('[data-open-now]');
+
+    if (!status) {
+        return;
+    }
+
+    var text = status.querySelector('[data-open-text]');
+
+    var update = function () {
+        var parts = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'America/Grenada',
+            weekday: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+        }).formatToParts(new Date());
+
+        var values = {};
+        parts.forEach(function (part) {
+            values[part.type] = part.value;
+        });
+
+        var day = values.weekday;
+        var hour = parseInt(values.hour, 10) % 24;
+        var isOpen = day !== 'Sun' && hour >= 11 && hour < 22;
+
+        status.classList.toggle('is-open', isOpen);
+        status.classList.toggle('is-closed', !isOpen);
+        text.textContent = isOpen
+            ? 'Open now — the kitchen serves until 22:00.'
+            : 'Closed now — we open at 11:00, Monday to Saturday.';
+    };
+
+    update();
+    window.setInterval(update, 60000);
+}
+
+/* 8. Menu filtering and search -------------------------------------------
+   Two controls narrow the same list: the section chips and the search box.
+   A dish is shown only when it matches both, and a section with nothing
+   left in it is hidden with its heading. */
+
+function initMenuFilter() {
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-menu-item]'));
+
+    if (!items.length) {
+        return;
+    }
+
+    var chips = document.querySelectorAll('[data-filter]');
+    var search = document.querySelector('[data-menu-search]');
+    var status = document.querySelector('[data-menu-status]');
+    var empty = document.querySelector('[data-menu-empty]');
+    var reset = document.querySelector('[data-menu-reset]');
+    var sections = document.querySelectorAll('[data-category-section]');
+
+    var activeCategory = 'all';
+    var query = '';
+
+    var apply = function () {
+        var shown = 0;
+
+        items.forEach(function (item) {
+            var matchesCategory = activeCategory === 'all' || item.dataset.category === activeCategory;
+            var matchesQuery = !query || item.dataset.name.indexOf(query) !== -1;
+            var visible = matchesCategory && matchesQuery;
+
+            item.hidden = !visible;
+            if (visible) {
+                shown++;
+            }
+        });
+
+        sections.forEach(function (section) {
+            var anyVisible = Array.prototype.some.call(
+                section.querySelectorAll('[data-menu-item]'),
+                function (item) { return !item.hidden; }
+            );
+            section.hidden = !anyVisible;
+        });
+
+        if (empty) {
+            empty.hidden = shown !== 0;
+        }
+
+        if (status) {
+            status.textContent = shown === items.length
+                ? 'Showing all ' + shown + ' dishes.'
+                : 'Showing ' + shown + ' of ' + items.length + ' dishes.';
+        }
+    };
+
+    chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            activeCategory = chip.dataset.filter;
+
+            chips.forEach(function (other) {
+                var active = other === chip;
+                other.classList.toggle('is-active', active);
+                other.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+
+            apply();
+        });
+    });
+
+    if (search) {
+        search.addEventListener('input', function () {
+            query = search.value.trim().toLowerCase();
+            apply();
+        });
+    }
+
+    if (reset) {
+        reset.addEventListener('click', function () {
+            activeCategory = 'all';
+            query = '';
+            if (search) {
+                search.value = '';
+            }
+            chips.forEach(function (chip, index) {
+                var active = index === 0;
+                chip.classList.toggle('is-active', active);
+                chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+            });
+            apply();
+        });
+    }
+}
+
+/* 9. Gallery lightbox ----------------------------------------------------
+   Opens a photograph over the page, keeps the keyboard working (Escape to
+   close, left and right arrows to move) and returns focus to the tile that
+   opened it. */
+
+function initLightbox() {
+    var panel = document.querySelector('[data-lightbox-panel]');
+
+    if (!panel) {
+        return;
+    }
+
+    var tiles = Array.prototype.slice.call(document.querySelectorAll('[data-lightbox]'));
+    var image = panel.querySelector('[data-lightbox-image]');
+    var caption = panel.querySelector('[data-lightbox-caption]');
+    var close = panel.querySelector('[data-lightbox-close]');
+    var prev = panel.querySelector('[data-lightbox-prev]');
+    var next = panel.querySelector('[data-lightbox-next]');
+    var index = 0;
+    var opener = null;
+
+    var show = function (position) {
+        index = (position + tiles.length) % tiles.length;
+        var tile = tiles[index];
+
+        image.src = tile.dataset.full;
+        image.alt = tile.dataset.alt;
+        caption.textContent = tile.dataset.caption;
+    };
+
+    var open = function (position, from) {
+        opener = from;
+        show(position);
+        panel.hidden = false;
+        document.body.style.overflow = 'hidden';
+        close.focus();
+    };
+
+    var shut = function () {
+        panel.hidden = true;
+        document.body.style.overflow = '';
+        if (opener) {
+            opener.focus();
+        }
+    };
+
+    tiles.forEach(function (tile, position) {
+        tile.addEventListener('click', function () {
+            open(position, tile);
+        });
+    });
+
+    close.addEventListener('click', shut);
+    prev.addEventListener('click', function () { show(index - 1); });
+    next.addEventListener('click', function () { show(index + 1); });
+
+    panel.addEventListener('click', function (event) {
+        if (event.target === panel) {
+            shut();
+        }
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (panel.hidden) {
+            return;
+        }
+
+        if (event.key === 'Escape') {
+            shut();
+        } else if (event.key === 'ArrowLeft') {
+            show(index - 1);
+        } else if (event.key === 'ArrowRight') {
+            show(index + 1);
+        }
+    });
+}
+
+/* 10. Contact form over Ajax (jQuery) ------------------------------------
+   The form still works with scripting switched off: the browser posts it
+   normally. When jQuery is available the message is sent in the background
+   and the visitor gets the confirmation without the page moving. */
+
+function initContactForm() {
+    var form = document.querySelector('[data-contact-form]');
+
+    if (!form || typeof window.jQuery === 'undefined') {
+        return;
+    }
+
+    var $ = window.jQuery;
+    var status = form.querySelector('[data-contact-status]');
+    var submit = form.querySelector('[data-contact-submit]');
+
+    form.addEventListener('submit', function (event) {
+        if (!form.checkValidity()) {
+            return;
+        }
+
+        event.preventDefault();
+
+        submit.disabled = true;
+        status.textContent = 'Sending…';
+
+        $.ajax({
+            url: form.action,
+            method: 'POST',
+            data: $(form).serialize(),
+            dataType: 'json',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+            .done(function (response) {
+                form.reset();
+                form.classList.remove('was-validated');
+                status.textContent = response.status;
+                status.classList.add('text-success');
+            })
+            .fail(function (xhr) {
+                status.classList.remove('text-success');
+
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    var first = Object.values(xhr.responseJSON.errors)[0];
+                    status.textContent = first ? first[0] : 'Please check the form and try again.';
+                } else {
+                    status.textContent = 'That did not send. Please try again.';
+                }
+            })
+            .always(function () {
+                submit.disabled = false;
+            });
     });
 }
