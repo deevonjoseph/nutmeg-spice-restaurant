@@ -702,7 +702,7 @@ of what it adds, what it fixes and how it was verified.
 | #5 | `docs/report` | `06f0c7a` | This report and the README |
 | #6 | `fix/smoke-test-cleanup` | `2f48b42` | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
 | #7 | `docs/pr6-hash` | `de6207c` | Recorded the PR #6 merge commit in the version-control table |
-| #8 | `feat/site-polish` | *(see repository)* | Twelve-hour clocks, Google Maps links, the demo password simplified to `123`, a nutmeg logo in the navbar, and a photograph for every dish |
+| #8 | `feat/site-polish` | `45234d1` | Twelve-hour clocks, Google Maps links, the demo password simplified to `123`, a nutmeg logo in the navbar, and a photograph for every dish |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
