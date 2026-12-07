@@ -45,9 +45,14 @@ class MenuItem extends Model
 
     /**
      * Format the price the way it is printed on the menu, in EC dollars.
+     *
+     * Whole prices print without cents (EC$28) and anything with cents keeps
+     * them (EC$19.50), so a dish never appears to cost more than it does.
      */
     public function formattedPrice(): string
     {
-        return 'EC$'.number_format((float) $this->price, 0);
+        $price = (float) $this->price;
+
+        return 'EC$'.number_format($price, fmod($price, 1.0) === 0.0 ? 0 : 2);
     }
 }

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\MenuItemController;
+use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
@@ -47,4 +50,29 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/contact', [ContactController::class, 'create'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
+});
+
+/*
+|--------------------------------------------------------------------------
+| The dashboard
+|--------------------------------------------------------------------------
+| Two locks, not one: 'auth' sends a guest to the login page, and 'admin'
+| stops a signed-in member who types the address by hand. Every address in
+| this group starts with /admin and carries the 'admin.' route prefix.
+*/
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // The contact inbox.
+    Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages/{message}/read', [MessageController::class, 'toggleRead'])->name('messages.read');
+    Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
+
+    // Menu management.
+    Route::get('/menu', [MenuItemController::class, 'index'])->name('menu.index');
+    Route::get('/menu/create', [MenuItemController::class, 'create'])->name('menu.create');
+    Route::post('/menu', [MenuItemController::class, 'store'])->name('menu.store');
+    Route::get('/menu/{menuItem}/edit', [MenuItemController::class, 'edit'])->name('menu.edit');
+    Route::put('/menu/{menuItem}', [MenuItemController::class, 'update'])->name('menu.update');
+    Route::delete('/menu/{menuItem}', [MenuItemController::class, 'destroy'])->name('menu.destroy');
 });
