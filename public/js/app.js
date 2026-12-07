@@ -32,16 +32,89 @@ document.addEventListener('DOMContentLoaded', function () {
     initConfirmations();
 });
 
-/* 1. Tooltips ------------------------------------------------------------ */
+/* 1. Tooltips ------------------------------------------------------------
+   Any element with data-tooltip gets a small description bubble on hover
+   and on keyboard focus. The bubble is a real element referenced by
+   aria-describedby, so the text is announced to screen readers, and Escape
+   dismisses it. Positions are clamped to the viewport. */
 
 function initTooltips() {
-    if (typeof bootstrap === 'undefined') {
+    var triggers = document.querySelectorAll('[data-tooltip]');
+
+    if (!triggers.length) {
         return;
     }
 
-    document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (element) {
-        new bootstrap.Tooltip(element, { trigger: 'hover focus' });
+    var tooltip = document.createElement('div');
+    tooltip.className = 'site-tooltip';
+    tooltip.id = 'site-tooltip';
+    tooltip.setAttribute('role', 'tooltip');
+    tooltip.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(tooltip);
+
+    var owner = null;
+
+    var place = function (trigger) {
+        var rect = trigger.getBoundingClientRect();
+        var width = tooltip.offsetWidth;
+        var height = tooltip.offsetHeight;
+        var left = rect.left + rect.width / 2 - width / 2;
+        var top = rect.top - height - 10;
+
+        if (top < 8) {
+            top = rect.bottom + 10;
+        }
+
+        left = Math.max(8, Math.min(left, window.innerWidth - width - 8));
+
+        tooltip.style.left = left + 'px';
+        tooltip.style.top = top + 'px';
+    };
+
+    var show = function (trigger) {
+        owner = trigger;
+        tooltip.textContent = trigger.getAttribute('data-tooltip');
+        tooltip.classList.add('is-visible');
+        tooltip.setAttribute('aria-hidden', 'false');
+        trigger.setAttribute('aria-describedby', tooltip.id);
+        place(trigger);
+    };
+
+    var hide = function () {
+        if (!owner) {
+            return;
+        }
+
+        owner.removeAttribute('aria-describedby');
+        owner = null;
+        tooltip.classList.remove('is-visible');
+        tooltip.setAttribute('aria-hidden', 'true');
+    };
+
+    Array.prototype.forEach.call(triggers, function (trigger) {
+        trigger.addEventListener('mouseenter', function () {
+            show(trigger);
+        });
+        trigger.addEventListener('mouseleave', hide);
+        trigger.addEventListener('focus', function () {
+            show(trigger);
+        });
+        trigger.addEventListener('blur', hide);
+        trigger.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                hide();
+            }
+        });
     });
+
+    var reposition = function () {
+        if (owner) {
+            place(owner);
+        }
+    };
+
+    window.addEventListener('resize', reposition);
+    window.addEventListener('scroll', reposition, { passive: true });
 }
 
 /* 2. Client-side validation ----------------------------------------------

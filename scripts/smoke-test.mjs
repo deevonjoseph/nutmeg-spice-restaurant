@@ -1,0 +1,242 @@
+#!/usr/bin/env node
+/**
+ * End-to-end smoke test for Nutmeg & Spice.
+ *
+ * Runs against any base URL, local or tunnelled:
+ *
+ *     node scripts/smoke-test.mjs                                  # Apache locally
+ *     BASE_URL=https://example.trycloudflare.com node scripts/smoke-test.mjs
+ *
+ * No dependencies: Node 18+ has fetch. It exercises the login gate, every
+ * page, both contact-form paths (plain and Ajax), the dashboard, the inbox
+ * and the menu CRUD round-trip, then leaves the demo data exactly as it was
+ * (everything it creates is deleted again).
+ *
+ * Exit code 0 when every check passes, 1 otherwise.
+ */
+
+const BASE = (process.env.BASE_URL ?? 'http://localhost/nutmeg-spice-restaurant/public').replace(/\/$/, '');
+const ADMIN = { email: 'admin@nutmegspice.test', password: 'password123' };
+const MEMBER = { email: 'member@nutmegspice.test', password: 'password123' };
+
+const jar = new Map();
+const results = [];
+
+function cookieHeader() {
+  return [...jar.entries()].map(([k, v]) => `${k}=${v}`).join('; ');
+}
+
+function storeCookies(res) {
+  for (const line of (res.headers.getSetCookie ? res.headers.getSetCookie() : [])) {
+    const [pair] = line.split(';');
+    const idx = pair.indexOf('=');
+    if (idx > 0) jar.set(pair.slice(0, idx).trim(), pair.slice(idx + 1).trim());
+  }
+}
+
+async function call(method, path, { body, headers = {} } = {}) {
+  // Tunnels in front of the site sometimes drop a reused keep-alive socket
+  // mid-response, so every request asks for a fresh connection and the few
+  // network-level failures are retried. Application responses are never
+  // retried: only transport errors.
+  // Only reads are retried: replaying a POST that the server already handled
+  // could create a second dish or a second message.
+  const attempts = method === 'GET' ? 3 : 1;
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const res = await fetch(BASE + path, {
+        method,
+        redirect: 'manual',
+        headers: {
+          Cookie: cookieHeader(),
+          Connection: 'close',
+          ...(body ? { 'Content-Type': 'application/x-www-form-urlencoded' } : {}),
+          ...headers,
+        },
+        body: body ? new URLSearchParams(body) : undefined,
+      });
+      storeCookies(res);
+      return { status: res.status, location: res.headers.get('location'), text: await res.text() };
+    } catch (error) {
+      lastError = error;
+      if (attempt < attempts) await new Promise((done) => setTimeout(done, 1500 * attempt));
+    }
+  }
+  throw new Error(`${method} ${path} failed after ${attempts} attempt(s): ${lastError?.cause?.code ?? lastError?.message}`);
+}
+
+function check(name, ok, detail = '') {
+  results.push({ name, ok: !!ok, detail });
+}
+
+function token(html) {
+  return /name="_token" value="([^"]+)"/.exec(html)?.[1] ?? '';
+}
+
+async function signIn({ email, password }) {
+  const page = await call('GET', '/login');
+  return call('POST', '/login', { body: { _token: token(page.text), email, password } });
+}
+
+async function signOut() {
+  const page = await call('GET', '/');
+  return call('POST', '/logout', { body: { _token: token(page.text) } });
+}
+
+const stamp = Date.now();
+
+// 1. The login gate
+let r = await call('GET', '/');
+check('guest is sent to the login page', r.status === 302 && r.location?.includes('/login'),
+  `status ${r.status}`);
+
+r = await call('GET', '/login');
+check('login page renders', r.status === 200 && r.text.includes('Sign in'), `status ${r.status}`);
+const loginHtml = r.text;
+
+r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN, password: 'wrong' } });
+check('wrong password is refused', r.status === 302 && r.location?.includes('/login'), `status ${r.status}`);
+
+// 2. Every page loads once signed in
+r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN } });
+check('admin signs in', r.status === 302, `status ${r.status}`);
+
+for (const page of ['/', '/about', '/menu', '/gallery', '/contact']) {
+  r = await call('GET', page);
+  check(`page ${page} loads`, r.status === 200 && r.text.includes('</nav>'), `status ${r.status}`);
+}
+
+r = await call('GET', '/menu');
+check('menu is read from the database',
+  ['Oil Down', 'Chicken Roti', 'Nutmeg Ice Cream', 'EC$'].every((s) => r.text.includes(s)));
+
+// 3. The contact form stores both a plain and an Ajax message
+r = await call('GET', '/contact');
+r = await call('POST', '/contact', {
+  body: {
+    _token: token(r.text), name: 'Smoke Test', email: `smoke${stamp}@example.com`,
+    subject: `Smoke test ${stamp}`,
+    body: 'This message was written by the automated smoke test to confirm the form stores what it sends.',
+  },
+});
+check('contact form stores a message', r.status === 302 && r.location?.includes('/contact'), `status ${r.status}`);
+
+r = await call('GET', '/contact');
+r = await call('POST', '/contact', {
+  body: {
+    _token: token(r.text), name: 'Smoke Test', email: 'smoke-ajax@example.com',
+    subject: 'Ajax smoke test', body: 'Sent over Ajax by the automated smoke test.',
+  },
+  headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+});
+let json = null;
+try { json = JSON.parse(r.text); } catch {}
+check('ajax contact answers with json', r.status === 200 && /Thank you/.test(json?.status ?? ''),
+  `status ${r.status}`);
+
+// 4. The dashboard and its two sections
+r = await call('GET', '/admin');
+check('dashboard loads', r.status === 200 && r.text.includes('The kitchen at a glance'), `status ${r.status}`);
+
+r = await call('GET', '/admin/messages');
+check('inbox loads', r.status === 200 && r.text.includes('The inbox'), `status ${r.status}`);
+
+// Remove the two messages this run just wrote, so the demo inbox is left
+// exactly as it was found. The list is re-read after each pass: a tunnel in
+// front of the site can return a truncated inbox page, and deleting from a
+// half-parsed list would leave a row behind.
+const mineMarkers = [`smoke${stamp}@example.com`, 'smoke-ajax@example.com'];
+let cleaned = false;
+
+for (let round = 1; round <= 3 && !cleaned; round++) {
+  const page = await call('GET', '/admin/messages');
+  const pageToken = token(page.text);
+  const pending = page.text
+    .split('<article class="admin-message')
+    .slice(1)
+    .map((article) => ({
+      id: /\/admin\/messages\/(\d+)\/read/.exec(article)?.[1],
+      mine: mineMarkers.some((marker) => article.includes(marker)),
+    }))
+    .filter((entry) => entry.id && entry.mine);
+
+  if (!pending.length) {
+    cleaned = true;
+    break;
+  }
+
+  for (const entry of pending) {
+    await call('POST', `/admin/messages/${entry.id}`, {
+      body: { _token: pageToken, _method: 'DELETE' },
+    });
+  }
+}
+
+check('test messages are cleaned up', cleaned);
+
+// 5. Menu CRUD round-trip, cleaned up afterwards
+const dishName = `Smoke Dish ${stamp}`;
+r = await call('GET', '/admin/menu/create');
+r = await call('POST', '/admin/menu', {
+  body: {
+    _token: token(r.text), category_id: '1', name: dishName,
+    description: 'Created by the smoke test.', price: '19.5',
+    image: 'menu-roti.jpg', position: '99', is_available: '1',
+  },
+});
+check('dish is created', r.status === 302 && r.location?.includes('/admin/menu'), `status ${r.status}`);
+
+r = await call('GET', '/menu');
+// Look for the dish's heading, not just the text: the confirmation flash also
+// mentions the name, so a bare includes() would pass on the wrong evidence.
+const dishHeading = `class="menu-item__name">${dishName}</h3>`;
+check('dish appears on the public menu', r.text.includes(dishHeading) && r.text.includes('EC$19.50'));
+
+r = await call('GET', '/admin/menu');
+const rowStart = r.text.indexOf(dishName);
+const idMatch = /\/admin\/menu\/(\d+)\/edit/.exec(rowStart >= 0 ? r.text.slice(rowStart) : '');
+check('dish has an edit link', !!idMatch);
+const dishId = idMatch?.[1];
+
+r = await call('GET', `/admin/menu/${dishId}/edit`);
+check('edit form is pre-filled', r.status === 200 && r.text.includes(dishName), `status ${r.status}`);
+
+r = await call('POST', `/admin/menu/${dishId}`, {
+  body: {
+    _token: token(r.text), _method: 'PUT', category_id: '1', name: dishName,
+    description: 'Updated by the smoke test.', price: '24', image: '', position: '99', is_available: '0',
+  },
+});
+check('dish is updated', r.status === 302, `status ${r.status}`);
+
+r = await call('GET', '/admin/menu');
+check('dish shows as hidden', r.text.includes('EC$24') && r.text.includes('Hidden'));
+
+r = await call('POST', `/admin/menu/${dishId}`, { body: { _token: token(r.text), _method: 'DELETE' } });
+check('dish is deleted', r.status === 302, `status ${r.status}`);
+
+r = await call('GET', '/menu');
+check('deleted dish is gone from the public menu', !r.text.includes(dishHeading));
+
+// 6. Role checks
+await signOut();
+r = await signIn(MEMBER);
+check('member signs in', r.status === 302, `status ${r.status}`);
+r = await call('GET', '/admin');
+check('member is refused the dashboard', r.status === 403, `status ${r.status}`);
+
+await signOut();
+
+// 7. Static assets
+for (const asset of ['/css/app.css', '/js/app.js', '/images/hero.jpg', '/images/favicon.svg']) {
+  r = await call('GET', asset);
+  check(`asset ${asset}`, r.status === 200, `status ${r.status}`);
+}
+
+const failed = results.filter((x) => !x.ok);
+for (const item of results) {
+  console.log(`${item.ok ? 'PASS' : 'FAIL'}  ${item.name}${item.detail ? '  — ' + item.detail : ''}`);
+}
+console.log(`\n${results.length} checks, ${failed.length} failed  (${BASE})`);
+process.exit(failed.length ? 1 : 0);

@@ -736,6 +736,35 @@ img {
     background: var(--spice);
 }
 
+.open-status[data-tooltip] {
+    cursor: help;
+}
+
+/* The bubble is positioned by js/app.js, which keeps it inside the viewport. */
+.site-tooltip {
+    position: fixed;
+    z-index: 1080;
+    max-width: 17rem;
+    padding: 0.5rem 0.7rem;
+    background: #241a14;
+    color: #fff7ec;
+    border-radius: 0.45rem;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    box-shadow: 0 8px 24px rgba(24, 15, 9, 0.22);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    transform: translateY(3px);
+}
+
+.site-tooltip.is-visible {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
 /* 16. Menu --------------------------------------------------------------- */
 
 .menu-controls {

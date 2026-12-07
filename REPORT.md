@@ -1,0 +1,783 @@
+# Web Design Final Project — Project Report
+
+**Project:** Nutmeg & Spice — a restaurant website with a working login system, a database-driven
+menu and a contact form that stores messages.
+
+**Student:** DeEvon Joseph
+**Course:** Web Design
+**Date:** December 2026
+
+| | |
+| --- | --- |
+| **Live site** | https://conventions-modelling-kijiji-blend.trycloudflare.com |
+| **Source code** | https://github.com/deevonjoseph/nutmeg-spice-restaurant |
+| **Framework** | Laravel 13.45.0 on PHP 8.5.12 |
+| **Database** | MariaDB 10.11.16 (`nutmeg_spice`) |
+| **Demo owner account** | `admin@nutmegspice.test` / `password123` |
+| **Demo member account** | `member@nutmegspice.test` / `password123` |
+
+---
+
+## 1. Introduction and objectives
+
+### 1.1 What the project is
+
+The brief asks for a small business website built with HTML, CSS, JavaScript, PHP and MySQL, with a
+working login system, a database-backed contact form, a responsive and accessible design, version
+control through branches and pull requests, and public hosting.
+
+I built the website for **Nutmeg & Spice**, a fictional Grenadian restaurant on the Carenage in
+St. George's. The site has two sides:
+
+- **The public side** — five pages (Home, About, Menu, Gallery, Contact) plus login and
+  registration, sitting behind a login gate as the brief requires.
+- **The owner's side** — a dashboard where the restaurant's owner reads the messages the contact
+  form collects, marks them read, and creates, edits or deletes dishes on the menu.
+
+Nothing on the menu is hard-coded in the templates. Dishes come from MySQL, and the owner changes
+them from the dashboard without touching the code.
+
+### 1.2 Objectives
+
+| # | Objective | Where it is met |
+| --- | --- | --- |
+| 1 | Four to five pages with consistent navigation and real content | § 4.2 — Home, About, Menu, Gallery, Contact |
+| 2 | A working login system that visitors must pass through | § 4.6, § 6.2 — `auth` middleware, `redirectGuestsTo('/login')` |
+| 3 | A contact form that stores messages in MySQL | § 5, § 6.2 — `messages` table, `ContactController` |
+| 4 | A responsive, accessible design with transitions, tooltips and alt text | § 4.3, § 4.4 |
+| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 11 features |
+| 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
+| 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
+| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — four feature branches, four merged PRs |
+| 9 | Public hosting with a working link | § 6.6, § 6.7 — Cloudflare tunnel |
+| 10 | A report covering the project end to end | this document |
+
+### 1.3 Scope
+
+In scope: the five public pages, accounts and the login gate, the database-driven menu, the contact
+form and its inbox, menu management, the visual design, and deployment.
+
+Out of scope: online ordering and payments, table reservations with a calendar, email delivery of
+contact messages (the owner replies from their own mail client, which the inbox links to), and
+multi-language support. These are noted in § 7.3 as the natural next steps.
+
+---
+
+## 2. Description of the business
+
+### 2.1 The restaurant
+
+**Nutmeg & Spice** is a family-run Grenadian restaurant on the Carenage in St. George's, the island's
+capital. It serves the food people actually eat at home on Grenada — Oil Down, roti, stewed oxtail,
+callaloo, macaroni pie, breadfruit — cooked slowly and served in a room that looks out over the
+harbour. The kitchen is known for using the island's own spices: nutmeg, mace, cinnamon, bay, and
+cocoa from the hills above Grand Etang.
+
+Prices are in Eastern Caribbean dollars (EC$), the currency used in Grenada. The site's opening
+hours are calculated in the `America/Grenada` timezone, so a visitor never sees "open now" because of
+a server sitting in another country.
+
+A note on honesty: the restaurant is fictional, created as the subject of this project. The
+photographs are real, openly licensed pictures of Caribbean food and kitchens, credited in the README.
+
+### 2.2 Customers and what they need
+
+| Customer | What they arrive wanting | How the site answers |
+| --- | --- | --- |
+| A visitor planning dinner | "What do you serve, and how much is it?" | The Menu page, read from the database, with EC$ prices and photographs |
+| A visitor checking the door | "Are you open tonight?" | Live open/closed badge on every page, computed in Grenada time |
+| Someone with a question or a booking | "How do I reach you?" | The contact form — the message lands in the owner's inbox |
+| A curious diner | "What is this place like?" | The About page and the Gallery |
+| The owner | "Did anyone write to us? What is on the menu?" | The dashboard, the inbox and menu management |
+
+### 2.3 What the site must do for the business
+
+1. **Show the menu accurately.** Prices change; dishes run out. The menu has to be editable by the
+   owner in seconds, without a developer.
+2. **Capture enquiries.** A phone number on a page gets forgotten. A stored message with a name, an
+   address and a subject can be answered.
+3. **Look like the room.** Warm, unhurried, Caribbean — not a generic template.
+4. **Work on a phone.** Most people find a restaurant on a phone, often on a slow connection.
+5. **Protect the owner's tools.** Only the owner may see messages or change the menu.
+
+### 2.4 Content
+
+- **Menu** — four sections, sixteen dishes: five mains (Oil Down EC$28, Chicken Roti EC$22, Grilled
+  Snapper EC$38, Curry Lambie EC$34, Stewed Oxtail EC$36), four sides, four drinks, three desserts.
+- **Hours** — Tuesday to Sunday, lunch and dinner; closed Monday.
+- **Address** — the Carenage, St. George's, Grenada. A map link opens the location in the visitor's
+  own maps application.
+- **Photography** — fourteen openly licensed photographs, credited in the README.
+
+---
+
+## 3. Technologies used
+
+### 3.1 Why Laravel
+
+The brief allows a framework, and names Laravel as one of the accepted choices. I used it for four
+reasons that matter to this project specifically:
+
+1. **Routing groups and middleware** let the login gate be declared once. Every protected page sits
+   inside a group with `auth`, and every owner page inside a group with `auth` + `admin`. There is no
+   page where I have to remember to check a session by hand.
+2. **Migrations and seeders** make the database reproducible. A fresh clone runs
+   `php artisan migrate --seed` and has the same four tables and sixteen dishes I tested against.
+3. **Eloquent** binds every value as a parameter, so the SQL injection protection the rubric asks for
+   is a property of the code, not a habit I have to maintain.
+4. **Blade** escapes output by default (`{{ $dish->name }}`), so stored text from the contact form can
+   never become markup on the inbox page.
+
+### 3.2 Versions
+
+| Component | Version | Role |
+| --- | --- | --- |
+| Laravel | 13.45.0 | Routing, controllers, Blade, Eloquent, validation, middleware |
+| PHP | 8.5.12 | Runtime |
+| MariaDB | 10.11.16 | Database (MySQL compatible) |
+| Apache | 2.4 (XAMPP) | Web server |
+| Composer | 2.11.3 | PHP dependency management |
+| Bootstrap | 5.3.3 (CDN) | Responsive grid, alerts, pagination markup, utilities |
+| jQuery | 3.7.1 (SRI-verified) | DOM helpers, Ajax submission |
+| PHPUnit | 11.x | Automated tests |
+| Git / GitHub | — | Version control, pull requests |
+| Cloudflare Quick Tunnel | — | HTTPS tunnel to the local server (see § 6.6) |
+
+### 3.3 Front end
+
+The design is hand-written CSS in one file (`public/css/app.css`, 1,410 lines) organised into 21
+numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
+block.
+
+**Bootstrap 5.3.3** is also loaded, from jsDelivr, and it is used rather than decorative: the
+responsive grid (`container`, `row`, `col-*`) carries the page structure, Bootstrap's alert component
+provides the flash messages and their dismiss button, its paginator markup styles the inbox, and a
+few utility classes (`mb-3`, `d-flex`, `w-100`) are used in the views. The brief lists Bootstrap as an
+approved framework, and using its grid and components rather than reimplementing them was the
+sensible choice for the time available.
+
+The identity is not Bootstrap's, though. `app.css` is loaded **after** the framework and owns the
+palette, typography, hero, dish cards, gallery, forms and dashboard, overriding Bootstrap's defaults
+wherever the two meet — which is why the site does not look like a Bootstrap page. Laravel's
+paginator is switched to Bootstrap-style markup (`Paginator::useBootstrapFive()`) so that the inbox
+pager is styled by the same framework strictly as a component.
+
+JavaScript is split between a small amount of vanilla code and jQuery, which the brief lists as
+acceptable. jQuery is used where it genuinely helps — the Ajax contact submission and event
+delegation on the inbox — and plain DOM APIs everywhere else.
+
+### 3.4 Tools
+
+XAMPP supplies Apache, PHP and MariaDB on Windows. Composer installs Laravel and its dependencies.
+VS Code (with the PowerShell terminal) is the editor. Git records each phase on its own branch, and
+GitHub holds the remote, the pull requests and the issue-style PR descriptions. The published copy is
+reached through a **Cloudflare Quick Tunnel** driven by `cloudflared`, which terminates TLS at its
+edge and forwards requests to the local Apache server; an SSH fallback through `localhost.run` was
+used briefly while Cloudflare provisioning was rate-limited (§ 6.6).
+
+---
+
+## 4. Design and implementation
+
+### 4.1 Visual design
+
+The palette is drawn from the food and the island rather than from a UI kit:
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--cream` | `#fbf6ec` | Page background |
+| `--paper` | `#ffffff` | Cards, panels, forms |
+| `--ink` | `#1e1712` | Body text |
+| `--ink-soft` | `#5a4b3f` | Secondary text |
+| `--spice` | `#b4441c` | Primary action, links, the accent that gives the site its heat |
+| `--spice-dark` | `#8f3414` | Hover states |
+| `--nutmeg` | `#8a5a2b` | Warm secondary accent |
+| `--palm` | `#2f5d4f` | "Open now" state, quiet success |
+| `--gold` | `#e0a106` | Small highlights, stars, the unread marker |
+| `--line` | `#e4d9c7` | Borders and dividers |
+
+Typography pairs **Fraunces**, a warm display serif, for headings with **Inter** for body text, with
+Georgia and the system UI fonts as fallbacks so the site still reads well if the webfonts are slow
+or blocked. Headings are large and tight; body text is 1.65 line-height for comfortable reading.
+
+Layout is a single centred column of at most 1,100px, broken by full-width bands: the hero, the
+alternating page sections, and the footer. Cards use a 10px radius and one soft shadow, so the page
+has depth without looking busy.
+
+### 4.2 Information architecture
+
+```
+Login  ──►  Home  ──►  About / Menu / Gallery / Contact
+              │
+              └── (admin only)  Dashboard ──► Inbox
+                                           └─► Menu management
+```
+
+- **Navigation** is one sticky bar: the wordmark, five links, the live open/closed badge, and either
+  Sign in / Register or — once signed in — Sign out, with the owner's **Dashboard** link carrying the
+  unread count as a small badge.
+- **Every page** has one `<h1>`, a section eyebrow, and a clear primary action, so a visitor always
+  knows where they are and what to do next.
+- **The menu** is grouped by section, each section headed by its name and description from the
+  database, with an "All / Mains / Sides / Drinks / Desserts" filter above it.
+- **The dashboard** uses a sub-navigation (Overview, Inbox with a count, Menu) so the owner can move
+  between the three jobs without going back through the site.
+
+### 4.3 Responsive design
+
+The structure comes from Bootstrap's responsive grid: pages use `container`, `row` and `col-*` so the
+columns reflow at Bootstrap's own breakpoints, and the navigation uses Bootstrap's `navbar-expand-lg`
+collapse, which becomes a menu button below 992px. Where a layout is a set of cards rather than a
+grid of content — the gallery, dish cards, dashboard stat tiles — it uses `repeat(auto-fit,
+minmax(…, 1fr))`, so the number of columns falls away on its own with the space available.
+
+The project stylesheet then adds three narrow-screen rules of its own:
+
+- **≤ 991.98px** — tighter navigation padding, since the links now stack in the collapsed panel.
+- **≤ 767.98px** — menu rows become a two-column name/price layout with the photograph hidden, and
+  section headings align to the top of their text.
+- **≤ 575.98px** — the hero image becomes square, and the lightbox's prev/next buttons move from the
+  sides of the screen to the bottom, within thumb reach.
+
+The menu management table is wrapped in Bootstrap's `.table-responsive`, so a wide table scrolls
+inside its own container instead of forcing the page wide. Checked at 390px, 768px and 1,280px: the
+document width never exceeded the viewport at any of the three (measured inside the page, and again
+through the published address).
+
+### 4.4 Accessibility
+
+| Measure | Implementation |
+| --- | --- |
+| Skip link | "Skip to content" is the first focusable element on every page |
+| Landmarks | `<header>`, `<nav aria-label>`, `<main id="main">`, `<footer>` |
+| Focus visibility | A 3px `--gold` outline on every interactive element; never removed |
+| Images | Every `<img>` has a descriptive `alt`, or `alt=""` when it is decorative beside a caption that already says the same thing |
+| Forms | Every input has a real `<label>`; errors are announced through `role="alert"` blocks tied to the field |
+| Tooltips | The opening-hours badge has a tooltip that both hover and keyboard focus open (`aria-describedby`) |
+| Motion | `prefers-reduced-motion` disables the reveal animations and the scroll behaviour |
+| Colour | Body text on cream is ~14:1; the spice accent on white is ~5.3:1, above AA for normal text |
+| Lightbox | Focus moves into the dialog, is trapped there, and returns to the thumbnail on close; Escape closes it |
+
+### 4.5 JavaScript interactivity
+
+`public/js/app.js` is organised into eleven numbered sections, ten of which are project code, each in
+its own function, each guarded so it only runs where its markup exists:
+
+1. **Tooltips** — the opening-hours badge explains itself on hover and focus.
+2. **Form validation** — a submit is checked in the browser first, invalid fields are focused in
+   order, and messages appear under the field.
+3. **Password match** — the registration form confirms the two passwords agree before sending.
+4. **Smooth scroll** — in-page anchors (the "See the menu" button) glide rather than jump, and are
+   instant when the reader prefers reduced motion.
+5. **Reveal on scroll** — sections fade up once as they enter the viewport, using
+   `IntersectionObserver` (no scroll listener, no layout thrash).
+6. **Open status** — the badge is re-checked on a timer so a page left open overnight does not keep
+   saying "Open now".
+7. **Menu filter and search** — the All/Mains/Sides/Drinks/Desserts chips and a live text search
+   narrow the menu without a page load; empty sections hide themselves, a status line reports "Showing
+   7 of 16 dishes", and a reset link clears both filters.
+8. **Lightbox** — a gallery photograph opens in a dialog with previous/next, captions, keyboard
+   support and a focus trap.
+9. **Ajax contact form** — the message is posted with jQuery's `$.ajax`, the server answers with
+   JSON, and the reply replaces the form's status line; if JavaScript fails, the plain POST still
+   works.
+10. **Confirmations** — any form with `data-confirm` asks before it submits; used on every delete in
+    the dashboard.
+
+Two more behaviours come from Bootstrap and are credited as such rather than reimplemented: the
+mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`) and the
+dismissible flash messages (Bootstrap's alert component). The project code is the ten features above.
+
+### 4.6 PHP and Laravel implementation
+
+**Routes** (`routes/web.php`, 21 application routes) are in three groups:
+
+```php
+Route::middleware('guest')->group(...);                       // login, register
+Route::middleware('auth')->group(...);                        // home, about, menu, gallery, contact, logout
+Route::prefix('admin')->name('admin.')
+     ->middleware(['auth', 'admin'])->group(...);             // dashboard, inbox, menu CRUD
+```
+
+**Controllers** each own one job:
+
+| Controller | Responsibility |
+| --- | --- |
+| `AuthController` | Sign in (with session regeneration), register (bcrypt hash, member role), sign out |
+| `HomeController` | Featured dishes, the computed open status |
+| `MenuController` | Available dishes grouped by section, ordered by each section's position |
+| `ContactController` | Validate, store, and answer either with a redirect + flash or with JSON for Ajax |
+| `PageController` | About and Gallery |
+| `Admin\DashboardController` | Four counts, the latest five messages, per-section counts |
+| `Admin\MessageController` | Paginated inbox, read/unread toggle, delete |
+| `Admin\MenuItemController` | Index, create, store, edit, update, destroy — all validated |
+
+**Models** carry the relationships and the few bits of presentation logic that belong to the data:
+
+- `MenuItem::formattedPrice()` prints `EC$19.50` when there are cents and `EC$28` when there are
+  not. (An earlier version used `number_format($price, 0)` and printed EC$19.50 as EC$20 — caught in
+  testing and fixed.)
+- `Category::menuItems()` and `MenuItem::category()` define the foreign key; `Message::scopeUnread()`
+  and `User::isAdmin()` keep the dashboard readable.
+
+**Blade views** are split into a layout (`layouts/app.blade.php`) with named sections, page views,
+auth views, and an `admin/` folder with its own partial navigation. The layout receives the unread
+count from a **view composer** in `AppServiceProvider`, so the nav badge and the dashboard tab cost
+one query per request rather than one per view.
+
+**Validation** lives beside the write, in the controller, so every path to the database is checked.
+The menu form, for example:
+
+```php
+$data = $request->validate([
+    'category_id' => ['required', 'integer', Rule::exists('categories', 'id')],
+    'name'        => ['required', 'string', 'min:2', 'max:80'],
+    'description' => ['required', 'string', 'max:2000'],
+    'price'       => ['required', 'numeric', 'min:0', 'max:9999'],
+    'image'       => ['nullable', 'string', Rule::in(MenuItem::imageOptions())],
+    'position'    => ['required', 'integer', 'min:0', 'max:999'],
+    'is_available'=> ['required', 'boolean'],
+]);
+```
+
+The photograph is chosen from a `Rule::in()` list built from the files already in `public/images`.
+There is no upload path at all, so the server cannot be made to store an arbitrary file.
+
+### 4.7 Security
+
+| Risk | Control |
+| --- | --- |
+| Password theft | bcrypt through Laravel's `Hash` facade; plain passwords are never stored, logged or emailed |
+| SQL injection | Eloquent/query builder binding on every query; no string-built SQL anywhere in the project |
+| CSRF | `@csrf` on every form, checked by the `VerifyCsrfToken` middleware; the Ajax call sends the token in a header |
+| Broken access control | `auth` on every site route, `admin` (a small middleware returning 403) on every dashboard route; tested for guests, members and admins |
+| Session fixation | `$request->session()->regenerate()` after a successful sign-in |
+| Stored XSS | Blade's `{{ }}` escapes by default; the inbox renders message bodies escaped |
+| Mass assignment | Models declare `$fillable`; only those fields are ever written |
+| Orphaned data | `restrictOnDelete()` on `menu_items.category_id` — a section with dishes cannot be deleted |
+| Information leakage | Validation messages are field-specific and never echo back a password |
+| Hosting | The public address is HTTPS at the tunnel edge (TLS terminated there, forwarded to Apache); cookies are `HttpOnly`, `SameSite=Lax` |
+
+### 4.8 Code structure and file organisation
+
+The repository follows Laravel's conventions rather than inventing a layout: `app/` for PHP,
+`database/` for migrations, seeders and factories, `resources/views/` for templates, `public/` for
+anything served directly, `routes/` for the URL map, `tests/` for the suites and `scripts/` for the
+smoke test. Every migration and every non-obvious method carries a comment explaining *why* the code
+is the way it is — for example why the role lives on the user row instead of in a second table, and
+why the foreign key restricts rather than cascades.
+
+Counts at the end of the project:
+
+| Area | Files | Lines |
+| --- | --- | --- |
+| Controllers | 8 | ~600 |
+| Models | 4 | ~200 |
+| Migrations | 4 project + 3 framework | ~150 |
+| Views | 13 | ~900 |
+| CSS | 1 | 1,410 |
+| JavaScript | 1 | 429 |
+| Tests | 3 | ~330 |
+
+---
+
+## 5. Database design
+
+### 5.1 Overview
+
+The database is `nutmeg_spice`, on MariaDB 10.11 with `utf8mb4` so Grenadian names and accented text
+store correctly. Four project tables carry the site's own data; Laravel adds `sessions`, `cache`,
+`cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations` and `password_reset_tokens` for its
+own machinery.
+
+```
+users                          categories
+  id                             id
+  name                           name
+  email  (unique)                slug  (unique)
+  password  (bcrypt)             description
+  role  ('admin' | 'member')     position
+  ...                            ...
+                                    │ 1
+                                    │
+                                    │ many
+                              menu_items
+                                id
+                                category_id  ──┐ foreign key, restrict on delete
+                                name           │
+                                description    │
+                                price (8,2)    │
+                                image          │
+                                is_available   │
+                                position       │
+                                ...            │
+                                    ▲──────────┘
+
+messages          (independent of users: most senders have no account)
+  id, name, email, subject, body, is_read, created_at, updated_at
+```
+
+### 5.2 Tables
+
+**users** — one row per account.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint, PK, auto | |
+| `name` | varchar(255) | Shown in the nav and on new messages |
+| `email` | varchar(255), unique | The login identifier |
+| `email_verified_at` | timestamp, nullable | Laravel's standard column, unused here |
+| `password` | varchar(255) | bcrypt hash |
+| `role` | varchar(20), default `member` | `admin` or `member` |
+| `remember_token` | varchar(100), nullable | Laravel's standard column |
+| `created_at`, `updated_at` | timestamps | |
+
+The role is a column rather than a roles table because a user has exactly one role, the site has no
+other account attributes to normalise, and a join on every request would buy nothing.
+
+**categories** — the menu sections.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint, PK | |
+| `name` | varchar(255) | Mains, Sides, Drinks, Desserts |
+| `slug` | varchar(255), unique | Stable identifier for filtering |
+| `description` | text, nullable | Printed under the section heading |
+| `position` | int unsigned, default 0 | Controls section order |
+| `created_at`, `updated_at` | timestamps | |
+
+A separate table means the section name is stored once, a dish can never spell "Desserts" wrong, and
+a new section can be added without a code change.
+
+**menu_items** — one row per dish or drink.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint, PK | |
+| `category_id` | bigint, FK → `categories.id`, **restrict on delete** | A dish cannot point at a missing section |
+| `name` | varchar(255) | |
+| `description` | text | |
+| `price` | decimal(8,2) | Money as a decimal, never a float |
+| `image` | varchar(255), nullable | Filename inside `public/images` |
+| `is_available` | boolean, default 1 | Unchecked in the dashboard = hidden from the public menu |
+| `position` | int unsigned, default 0 | Order within the section |
+| `created_at`, `updated_at` | timestamps | |
+
+`restrictOnDelete()` is deliberate. Deleting a section that still contains dishes should fail loudly
+in the dashboard rather than silently remove or orphan the food.
+
+**messages** — one row per contact-form submission.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint, PK | |
+| `name` | varchar(255) | From the form (prefilled with the account's name) |
+| `email` | varchar(255) | From the form |
+| `subject` | varchar(255) | Short summary |
+| `body` | text | The message |
+| `is_read` | boolean, default 0 | Drives the unread badge |
+| `created_at`, `updated_at` | timestamps | `created_at` orders the inbox |
+
+`messages` is intentionally **not** keyed to `users`. Most people who write in have never registered,
+and a message should survive the deletion of an account. The sender's name and address are stored
+with the message itself, which is what makes the inbox usable by the owner alone.
+
+### 5.3 Relationships and rules
+
+| Relationship | Cardinality | Where enforced |
+| --- | --- | --- |
+| Category → MenuItem | one to many | `category_id` foreign key, `restrictOnDelete` |
+| User → Message | none (by design) | — |
+| User.role | one value per account | Column default `member`, checked by `EnsureUserIsAdmin` |
+
+Indexes exist on `users.email` (unique), `categories.slug` (unique), `menu_items.category_id` (the
+foreign key) and the primary keys. The inbox orders by `created_at` on a table small enough that a
+further index would be noise; at volume it would be the next index added.
+
+### 5.4 Seed data
+
+`MenuSeeder` writes the four sections and sixteen dishes with their prices and photographs;
+`DemoUserSeeder` creates the two accounts; `MessageSeeder` writes three realistic enquiries, one of
+them unread, so the dashboard is not empty on a first visit.
+
+```bash
+php artisan migrate:fresh --seed
+```
+
+was run before each testing round, and the database was returned to exactly sixteen dishes, three
+messages and two users at the end — every row a test created was deleted again.
+
+---
+
+## 6. Testing and deployment
+
+### 6.1 Approach
+
+Three layers, from cheapest to most realistic:
+
+1. **21 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+   a second.
+2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
+   tunnelled, checking the same journeys a person would take, and cleaning up after itself.
+3. **Browser testing** — the pages opened in a real browser at desktop and phone widths, checking
+   layout, console errors, keyboard behaviour and the confirm dialogs.
+
+### 6.2 Automated feature tests
+
+`php artisan test` → **21 passed, 81 assertions**.
+
+| Suite | Test | What it proves |
+| --- | --- | --- |
+| SiteGate | guest is sent to the login page | `/`, `/menu`, `/contact` → `/login` |
+| SiteGate | the login page renders | shape of the sign-in screen |
+| SiteGate | a member can sign in | credentials accepted, authenticated |
+| SiteGate | a wrong password is refused | error on `email`, still a guest |
+| SiteGate | registration creates a member and signs them in | role stored as `member` |
+| SiteGate | a weak password is refused | validation on `password` |
+| SiteGate | signing out ends the session | `/logout` → `/login`, guest again |
+| ContactForm | a message is stored in the database | the row exists with its name and address |
+| ContactForm | every field is required | four fields rejected, no row written |
+| ContactForm | an Ajax submission returns JSON | 200 and "Thank you" |
+| ContactForm | the form is prefilled | the signed-in name and email appear |
+| AdminDashboard | a guest is sent to the login page | all three dashboard addresses |
+| AdminDashboard | a member is refused | **403** on dashboard, menu and inbox |
+| AdminDashboard | an admin sees the dashboard | heading and stat labels |
+| AdminDashboard | the inbox lists messages and can mark them read | toggle writes `is_read` |
+| AdminDashboard | an admin can delete a message | row gone |
+| AdminDashboard | an admin can add a dish | stored, and visible on the public menu at EC$19.50 |
+| AdminDashboard | an invalid dish is refused | bad section, name, price and position all rejected |
+| AdminDashboard | an admin can edit a dish | new name, hidden, `EC$24` |
+| AdminDashboard | an admin can delete a dish | row gone |
+
+The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
+(`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
+in development includes the XAMPP subdirectory — and every test 404s. That debugging session is
+recorded in § 6.5.
+
+### 6.3 End-to-end smoke test
+
+`node scripts/smoke-test.mjs` walks the whole site over HTTP with a cookie jar: the login gate, a
+wrong password, signing in, all five pages, the menu contents, the contact form both as a plain POST
+and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create → appears on the public
+menu → edit to hidden → delete → gone), the member's 403, and the four static assets. It deletes the
+messages and the dish it creates, so the demo data is untouched.
+
+The same script takes a `BASE_URL`, which is how the hosted site is verified:
+
+```bash
+BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
+```
+
+### 6.4 Manual and browser testing
+
+| Area | Checked |
+| --- | --- |
+| Layout | All pages at 360, 414, 768 and 1,280px; no horizontal overflow |
+| Console | Zero errors on every public page and every dashboard page |
+| Navigation | Every link, the mobile menu button, the active state, sign out |
+| Keyboard | Skip link, tab order through the nav and both forms, lightbox focus trap, Escape to close |
+| Forms | Empty submit, bad email, short password, mismatched passwords, successful submit, error styling |
+| Menu filter | Each button hides the right sections and updates `aria-pressed` |
+| Lightbox | Open, next, previous, close, caption, focus returned to the thumbnail |
+| Inbox | Read/unread toggle, pagination, delete confirm — and the confirm dialog cancelling the submit |
+| Menu management | Create, edit, hide, delete; invalid price and section refused with messages under the fields |
+| Roles | Guest → login, member → 403, admin → everything |
+| Database | Every write confirmed in MariaDB with a `SELECT` after the action |
+
+### 6.5 Bugs found and fixed
+
+| Bug | Cause | Fix |
+| --- | --- | --- |
+| Every feature test returned 404 | Laravel 13 builds test URLs from `APP_URL`, which must contain the XAMPP subdirectory to work in the browser | Added a test-only `APP_URL=http://localhost` to `phpunit.xml` |
+| A EC$19.50 dish printed as **EC$20** | `formattedPrice()` used `number_format($price, 0)` | Keep the cents; whole prices still print clean (EC$28) |
+| The **New** badge stretched the height of the whole message card | The card is a flex container, and the default `align-items: stretch` stretched the badge | `align-items: flex-start` |
+| Six menu photographs sat on the wrong dishes | Seeder images were assigned by order, not by what the picture shows | Re-matched each photograph to the dish it actually shows, and re-seeded |
+| A gallery photograph's caption did not match the picture | Caption written before the image was chosen | Replaced with a photograph that matches the caption, credit updated |
+| The inbox test failed intermittently | `MessageFactory` set `is_read` with a 30% random chance | Pinned `is_read => false` in the test |
+| The "Add a dish" button crowded the page header | Button placed inside the header block | Moved below the dashboard sub-navigation |
+| The stale `ExampleTest` expected `/` to return 200 | The login gate now redirects `/` by design | Replaced with the three real suites |
+
+### 6.6 Deployment
+
+The site runs on XAMPP (Apache + MariaDB) and is published through an **HTTPS reverse tunnel**, so
+the local server is reachable from any machine without opening a port on the router or paying for a
+host. The published copy uses a **Cloudflare Quick Tunnel** driven by `cloudflared` 2026.12.0.
+
+Steps taken:
+
+1. Started Apache and MariaDB from XAMPP and confirmed the site at
+   `http://localhost/nutmeg-spice-restaurant/public`.
+2. Added a dedicated Apache virtual host for the published copy
+   (`C:\xampp\apache\conf\extra\httpd-nutmeg.conf`): a second listener on port 8080 whose
+   `DocumentRoot` is the Laravel `public/` directory. Serving the document root rather than the
+   project root is what makes the public address clean — `/menu`, not
+   `/nutmeg-spice-restaurant/public/menu`.
+3. Set `SetEnv HTTPS on` in that vhost. The tunnel terminates TLS and forwards plain HTTP to Apache,
+   so without it PHP reports the request as insecure and Laravel generates `http://` links,
+   form actions and redirects. With it, the whole public site stays on `https://`. Port 80 is
+   untouched, so local development still behaves normally.
+4. Scoped `trustProxies` to loopback in `bootstrap/app.php`, so the forwarded scheme and host from
+   the local tunnel client are honoured while an outside client cannot spoof forwarded headers.
+5. Provisioned the tunnel with
+   `cloudflared tunnel --url http://localhost:8080 --no-autoupdate` and captured the assigned
+   `https://….trycloudflare.com` address.
+6. Verified the published site with the smoke test in § 6.3 and by hand (next section).
+
+Provisioning was not straightforward, and the record should say so. The first two attempts to
+create an account-less Quick Tunnel from this network were refused:
+
+```
+Requesting new quick Tunnel on trycloudflare.com...
+quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed
+```
+
+As a fallback I ran an SSH reverse tunnel through **localhost.run**. It proved the deployment was
+sound — the login gate, pages and forms all worked over its HTTPS address — but its free tier
+throttled this connection hard, reporting delays of up to eighteen minutes between requests, which
+made it unusable as the published link. Retrying Cloudflare shortly afterwards provisioned a tunnel
+successfully, and that is the address below: a fresh Quick Tunnel, running against the same local
+Apache server on port 8080.
+
+**Hosted URL:** https://conventions-modelling-kijiji-blend.trycloudflare.com
+
+Two honest limitations, both of which belong in the record:
+
+- The address is **temporary**. A Quick Tunnel lives only as long as the `cloudflared` process, and
+  the hostname changes if the tunnel is restarted. The URL above was live and verified when the
+  project was submitted; the source, the database seed and the exact command to bring it back up
+  are all in the repository.
+- It is a demonstration link, not a production host. Moving to a permanent host means pointing
+  Laravel at a managed MySQL database and the `public/` directory — no application code changes.
+
+One artefact of the tunnel is worth recording because it produced a real test bug: a tunnel proxy
+occasionally closes a reused keep-alive socket mid-response, which made the Node smoke test fail with
+`UND_ERR_SOCKET`. The test now sends `Connection: close` and retries **reads** only — never a POST,
+which could double-create a dish or a message.
+
+### 6.7 Verification on the hosted address
+
+Run against the public URL with the smoke test from § 6.3:
+
+```
+BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
+→ 29 checks, 0 failed
+```
+
+So the login gate, the five pages, the database-driven menu, both contact-form paths, the dashboard,
+the inbox, the full menu CRUD round-trip and the member's 403 all behave identically on the public
+address — over HTTPS, from the same application code.
+
+One run through the localhost.run fallback, during one of its busy periods, reported 19 failures:
+every failing check was an error response from the tunnel itself (throttling), not from the
+application, and the same script passed 29/29 on the next run with no code change. I record it
+rather than hide it, because it is a property of that free tunnel, not of the site — and it is the
+clearest argument for moving the project to a permanent host.
+
+The same journeys were also walked by hand through the tunnel: the redirect to login, signing in,
+each page, a message written and found in the inbox, a dish added and seen on the public menu, then
+deleted. The pages were opened in a real browser at desktop and phone widths with zero console
+errors, no horizontal overflow, and the stylesheet, jQuery and webfonts all loading over HTTPS.
+
+### 6.8 Version control
+
+Each phase was built on its own branch and merged through a pull request with a written description
+of what it adds, what it fixes and how it was verified.
+
+| PR | Branch | Merge commit | What it delivered |
+| --- | --- | --- | --- |
+| #1 | `feat/database-schema` | `9013744` | Four migrations, models, factories, seeders for sixteen dishes, two accounts and three messages |
+| #2 | `feat/auth` | `db1d478` | Login gate, registration, sessions, site layout, the CSS system, the first fourteen photographs |
+| #3 | `feat/pages` | `91c0cbd` | Five pages, the database-driven menu, the gallery lightbox, the Ajax contact form |
+| #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 21 feature tests |
+| #5 | `docs/report` | — | This report and the README |
+
+Commit messages state the change and the reason, for example
+`fix: put every menu photo on the dish it actually shows` and
+`feat: add the login gate, registration and the site shell`.
+
+---
+
+## 7. Reflection and conclusion
+
+### 7.1 What went well
+
+**The database-first decision.** Writing the migrations, models and seeders before any page meant
+the templates could be built against real data from the first day, and the menu page never had to be
+rewritten when it stopped being mock data.
+
+**Two locks instead of one.** Guests are sent to login and members get a 403 from the dashboard.
+Splitting those two ideas — "signed in" and "allowed" — is a small thing in code (`auth` and
+`admin`) but it is the difference between a members' area and an owner's area.
+
+**Testing found real bugs, not just typos.** The EC$19.50 → EC$20 price error, the stretched badge
+and the misplaced menu photographs were all caught by looking at the site rather than by reading the
+code. The automated suites then locked those fixes in, so they cannot quietly come back.
+
+**The design stayed consistent.** One stylesheet of our own, one set of tokens, one type pairing across five
+public pages and three dashboard pages. Adding the dashboard meant reusing the existing cards,
+buttons and forms rather than inventing a second visual language.
+
+### 7.2 Difficulties and what they cost
+
+**The test-suite 404s** were the hardest hour of the project. Forty tests would pass, the routes
+existed in `route:list --env=testing`, and yet the kernel answered 404 to a route registered inside
+the test itself. The cause was not routing at all: Laravel 13's test helpers build a URL from
+`APP_URL`, and mine contained the XAMPP subdirectory. Reading `MakesHttpRequests::prepareUrlForRequest`
+line by line is what found it. The lesson — when the framework lies to you, read the framework — is
+worth more than the fix.
+
+**The photographs** were a slow, unglamorous job. Unsplash blocked automated downloads, so I searched
+Openverse, Flickr and Wikimedia for openly licensed Caribbean food, then spent a second pass matching
+each picture to the dish it actually shows. Oil Down has no openly licensed photograph that I could
+find, so it is served without one; an unrelated picture would have been dishonest. Breadfruit is a
+picture of the fruit on the tree rather than on a plate — accurate, if not appetising.
+
+**Deployment by tunnel** has a real limitation: the URL is temporary. I kept the deployment steps in
+the README so the site can be brought back up in two commands, and noted the move to a permanent host
+as the first next step.
+
+**Money as a decimal** taught me why floats should not touch prices. The formatter bug was a
+two-character mistake with a visible, trust-damaging result on a restaurant menu.
+
+### 7.3 What I would do differently, and what comes next
+
+- **Permanent hosting.** A small VPS or a managed Laravel host with a MySQL database would give a
+  stable URL instead of a tunnel.
+- **Email delivery.** The inbox works, but the owner only notices a message when they open the
+  dashboard. A queued notification (`Mail::queue`) would push it to them; the existing `jobs` table
+  is already there.
+- **Reservations.** The contact form handles bookings as free text. A real reservation form would
+  need date and party-size fields, availability rules and a second table.
+- **Editing the sections and hours.** The menu is editable; the four sections and the opening hours
+  are not. The natural next step is a settings page for the owner.
+- **Photo uploads.** Photographs are chosen from a fixed list on purpose. A safe upload would mean
+  validating MIME type and dimensions, re-encoding the image, and storing it outside the web root.
+- **A staging database.** Testing ran against the demo database, which is why every test cleans up
+  after itself. A separate testing database would be tidier.
+- **Browser tests in CI.** The smoke test is one `npm`-free script away from a GitHub Actions job;
+  the feature tests should run on every pull request.
+
+### 7.4 What I learned
+
+1. **Structure is a feature.** The login gate, the admin guard, the validation and the money
+   formatting are each a small amount of code in one place. The quality of the site comes from where
+   that code lives, not from how much of it there is.
+2. **A framework is a set of decisions already made.** Using Laravel's middleware, validation and
+   Eloquent did not remove the need to understand security — it made the safe choice the easy one,
+   which is the point.
+3. **Test what a person does.** The most valuable checks were the boring journeys: a guest arriving,
+   a message being written, a dish being hidden. Unit-testing a helper would not have found the
+   problems that mattered.
+4. **Content honesty matters.** A wrong price or an unrelated photograph is a lie on a restaurant
+   site. Where the honest option was less pretty — no Oil Down photograph — the honest option won.
+
+### 7.5 Conclusion
+
+Nutmeg & Spice is a complete small-business website: five public pages behind a working login gate,
+a menu that lives in MySQL and is edited from a dashboard, a contact form whose messages are stored,
+read and answered, and a design that is responsive, accessible and specific to the restaurant rather
+than to a template. It is built on Laravel with the security the brief asks for — hashed passwords,
+bound queries, CSRF tokens, validation on every write, and two locks on the owner's tools — and it is
+versioned in four feature branches merged through four pull requests. The site is deployed and
+verified over HTTPS at the address at the top of this report, and every claim in this document can be
+checked against the repository, the test suites and the live site.
