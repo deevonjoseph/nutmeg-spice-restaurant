@@ -18,6 +18,16 @@
 |   9. Authentication screens
 |  10. Footer
 |  11. Responsive rules
+|  12. Page sections
+|  13. Dish cards, values and facts
+|  14. Calls to action
+|  15. Open status
+|  16. Menu
+|  17. Gallery
+|  18. Contact
+|  19. Reveal on scroll
+|  20. Responsive rules for the page components
+|  21. Dashboard
 */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -1093,5 +1103,308 @@ img {
 
     .lightbox__nav--next {
         right: calc(50% - 58px);
+    }
+}
+
+/* 21. Dashboard ---------------------------------------------------------- */
+
+.admin {
+    padding: 2.5rem 0 4rem;
+}
+
+.admin-head {
+    max-width: 46rem;
+    margin-bottom: 1.5rem;
+}
+
+.admin-head h1 {
+    font-size: clamp(1.9rem, 4vw, 2.6rem);
+    margin-bottom: 0.5rem;
+}
+
+.admin-head__text {
+    color: var(--ink-soft);
+    margin-bottom: 1rem;
+}
+
+/* Sub-navigation between the dashboard sections. */
+.admin-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 1.75rem;
+}
+
+.admin-nav__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.95rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.18s ease, color 0.18s ease, background-color 0.18s ease;
+}
+
+.admin-nav__link:hover {
+    border-color: var(--spice);
+    color: var(--spice);
+}
+
+.admin-nav__link.is-active {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: var(--cream);
+}
+
+.admin-nav__badge {
+    padding: 0.22rem 0.45rem;
+    border-radius: 999px;
+    background: var(--spice);
+    color: #fff;
+    font-size: 0.72rem;
+    line-height: 1;
+}
+
+.admin-nav__link.is-active .admin-nav__badge {
+    background: var(--gold);
+    color: var(--ink);
+}
+
+/* Stat tiles on the overview. */
+.admin-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.admin-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.admin-stat--attention {
+    border-color: var(--spice);
+}
+
+.admin-stat__label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.admin-stat__value {
+    font-family: var(--font-display);
+    font-size: 2.1rem;
+    line-height: 1.1;
+}
+
+.admin-stat__hint {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+/* Panels that hold the inbox, the menu tables and the form. */
+.admin-panel {
+    padding: 1.4rem;
+    margin-bottom: 1.5rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.admin-panel--form {
+    max-width: 54rem;
+}
+
+.admin-panel__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.admin-panel__head h2 {
+    font-size: 1.25rem;
+    margin: 0;
+}
+
+.admin-panel__head a {
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.admin-panel__count {
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+/* Messages */
+.admin-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.admin-message {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 1.3rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.admin-message.is-unread {
+    border-left: 4px solid var(--spice);
+}
+
+.admin-message__body {
+    min-width: 0;
+}
+
+.admin-message__meta {
+    margin-bottom: 0.25rem;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.admin-message__subject {
+    margin-bottom: 0.35rem;
+    font-size: 1.05rem;
+}
+
+.admin-message__text,
+.admin-message__snippet {
+    margin-bottom: 0.4rem;
+    color: var(--ink-soft);
+}
+
+.admin-message__reply {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.admin-message__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    flex-shrink: 0;
+}
+
+.admin-empty {
+    margin: 0.5rem 0;
+    color: var(--ink-soft);
+    font-style: italic;
+}
+
+.badge-unread {
+    display: inline-block;
+    margin-left: 0.35rem;
+    padding: 0.18rem 0.5rem;
+    border-radius: 999px;
+    background: var(--spice);
+    color: #fff;
+    font-family: var(--font-body);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 0.15em;
+}
+
+/* Menu management table */
+.admin-table {
+    margin-bottom: 0;
+}
+
+.admin-table > thead th {
+    font-size: 0.78rem;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    border-bottom-color: var(--line);
+}
+
+.admin-table__hint {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--ink-soft);
+}
+
+.pill {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: #efe7d8;
+    color: var(--ink-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.pill--ok {
+    background: #e3efe6;
+    color: var(--palm);
+}
+
+/* Counts per section on the overview. */
+.admin-category-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.admin-category-list li {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.55rem 0;
+    border-bottom: 1px dashed var(--line);
+}
+
+.admin-category-list li:last-child {
+    border-bottom: 0;
+}
+
+/* Unread count beside the Dashboard link in the main navigation. */
+.nav-badge {
+    display: inline-block;
+    min-width: 1.15rem;
+    margin-left: 0.25rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 999px;
+    background: var(--spice);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+}
+
+@media (max-width: 767.98px) {
+    .admin-message {
+        flex-direction: column;
+    }
+
+    .admin-message__actions {
+        flex-direction: row;
     }
 }

@@ -16,6 +16,7 @@
 |   8. Menu filtering and search
 |   9. Gallery lightbox
 |  10. Contact form over Ajax (jQuery)
+|  11. Confirm before deleting
 */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initMenuFilter();
     initLightbox();
     initContactForm();
+    initConfirmations();
 });
 
 /* 1. Tooltips ------------------------------------------------------------ */
@@ -404,5 +406,24 @@ function initContactForm() {
             .always(function () {
                 submit.disabled = false;
             });
+    });
+}
+
+/* 11. Confirm before deleting --------------------------------------------
+   Any form carrying a data-confirm attribute asks once before it is sent.
+   The dashboard uses it for deleting a message or a dish, where a mis-click
+   cannot be undone. */
+
+function initConfirmations() {
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-confirm')) {
+            return;
+        }
+
+        if (!window.confirm(form.getAttribute('data-confirm'))) {
+            event.preventDefault();
+        }
     });
 }

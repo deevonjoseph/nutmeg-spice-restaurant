@@ -2,10 +2,21 @@
 
 namespace App\Providers;
 
+use App\Models\Message;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * The unread count shared with the layout and the dashboard views.
+     *
+     * It is asked for once per request, not once per view, because the nav
+     * badge and the inbox heading both read it.
+     */
+    private ?int $unreadCount = null;
+
     /**
      * Register any application services.
      */
@@ -19,6 +30,19 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // The site uses Bootstrap, so pagination is rendered with its markup
+        // rather than the default Tailwind template.
+        Paginator::useBootstrapFive();
+
+        // The nav badge and the dashboard read the unread count. Guests and
+        // members never see the dashboard, so they get a plain zero and the
+        // database is only asked for admins.
+        View::composer(['layouts.app', 'admin.*'], function ($view): void {
+            $user = auth()->user();
+
+            $view->with('unreadCount', $user && $user->isAdmin()
+                ? ($this->unreadCount ??= Message::where('is_read', false)->count())
+                : 0);
+        });
     }
 }

@@ -49,7 +49,14 @@
 
                 @auth
                     @if (auth()->user()->isAdmin())
-                        <li class="nav-item"><a class="nav-link nav-link--accent" href="{{ url('/admin') }}">Dashboard</a></li>
+                        <li class="nav-item">
+                            <a class="nav-link nav-link--accent" href="{{ route('admin.dashboard') }}">
+                                Dashboard
+                                @if ($unreadCount > 0)
+                                    <span class="nav-badge" aria-label="{{ $unreadCount }} unread messages">{{ $unreadCount }}</span>
+                                @endif
+                            </a>
+                        </li>
                     @endif
                     <li class="nav-item ms-lg-2">
                         <form method="POST" action="{{ route('logout') }}" class="d-inline">
