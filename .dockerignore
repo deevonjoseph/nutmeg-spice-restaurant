@@ -1,0 +1,25 @@
+.git
+.gitignore
+.gitattributes
+.github
+.vscode
+node_modules
+vendor
+
+# Never ship local secrets or machine-specific files.
+.env
+.env.*
+!.env.example
+
+# Editors, logs and test artefacts.
+*.log
+.idea
+.phpunit.result.cache
+.phpactor.json
+
+# Stale build/runtime caches; regenerated in the container.
+bootstrap/cache/*.php
+storage/framework/cache/data/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/logs/*
