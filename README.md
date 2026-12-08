@@ -86,8 +86,8 @@ database/
   factories/                    User, Category, MenuItem, Message
 
 public/
-  css/app.css                   1,410 lines, 21 numbered sections
-  js/app.js                     429 lines, 11 features
+  css/app.css                   1,434 lines, 21 numbered sections
+  js/app.js                     502 lines, 11 features
   images/                       25 photographs (see credits below)
 
 resources/views/
@@ -98,7 +98,7 @@ resources/views/
 
 routes/web.php                  21 routes in three groups: guest, auth, admin
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  21 tests, 81 assertions
+tests/Feature/                  20 tests, 80 assertions
 ```
 
 ---
@@ -133,7 +133,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 21 feature tests, 81 assertions
+php artisan test                    # 20 feature tests, 80 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
 ```
