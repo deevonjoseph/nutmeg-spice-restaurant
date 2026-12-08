@@ -48,7 +48,7 @@ them from the dashboard without touching the code.
 | 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 11 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
-| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — eight feature branches, eight merged PRs |
+| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — ten feature branches, ten merged PRs |
 | 9 | Public hosting with a working link | § 6.6, § 6.7 — Cloudflare tunnel |
 | 10 | A report covering the project end to end | this document |
 
@@ -145,7 +145,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 1,410 lines) organised into 21
+The design is hand-written CSS in one file (`public/css/app.css`, 1,434 lines) organised into 21
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -240,9 +240,11 @@ The project stylesheet then adds three narrow-screen rules of its own:
   sides of the screen to the bottom, within thumb reach.
 
 The menu management table is wrapped in Bootstrap's `.table-responsive`, so a wide table scrolls
-inside its own container instead of forcing the page wide. Checked at 390px, 768px and 1,280px: the
-document width never exceeded the viewport at any of the three (measured inside the page, and again
-through the published address).
+inside its own container instead of forcing the page wide. The three card grids (gallery, dish cards,
+dashboard tiles) clamp their column minimum with `min(260px, 100%)` and its siblings, so a tile can
+never be wider than the screen it sits on. Every page was measured at 280px, 320px, 360px, 390px,
+414px, 540px, 768px, 834px, 1,024px, 1,280px, 1,440px, 1,920px and 2,560px: at no width did the page
+scroll horizontally (measured inside the page, and again through the published address).
 
 ### 4.4 Accessibility
 
@@ -260,33 +262,34 @@ through the published address).
 
 ### 4.5 JavaScript interactivity
 
-`public/js/app.js` is organised into eleven numbered sections, ten of which are project code, each in
-its own function, each guarded so it only runs where its markup exists:
+`public/js/app.js` is organised into eleven numbered sections, each in its own function or guarded
+block so it only runs where its markup exists:
 
 1. **Tooltips** — the opening-hours badge explains itself on hover and focus.
 2. **Form validation** — a submit is checked in the browser first, invalid fields are focused in
    order, and messages appear under the field.
 3. **Password match** — the registration form confirms the two passwords agree before sending.
-4. **Smooth scroll** — in-page anchors (the "See the menu" button) glide rather than jump, and are
+4. **Flash auto-dismiss** — a success or error alert closes itself after six seconds through
+   Bootstrap's own Alert API, so the reader is not left hunting for the close button.
+5. **Smooth scroll** — in-page anchors (the "See the menu" button) glide rather than jump, and are
    instant when the reader prefers reduced motion.
-5. **Reveal on scroll** — sections fade up once as they enter the viewport, using
+6. **Reveal on scroll** — sections fade up once as they enter the viewport, using
    `IntersectionObserver` (no scroll listener, no layout thrash).
-6. **Open status** — the badge is re-checked on a timer so a page left open overnight does not keep
+7. **Open status** — the badge is re-checked on a timer so a page left open overnight does not keep
    saying "Open now".
-7. **Menu filter and search** — the All/Mains/Sides/Drinks/Desserts chips and a live text search
+8. **Menu filter and search** — the All/Mains/Sides/Drinks/Desserts chips and a live text search
    narrow the menu without a page load; empty sections hide themselves, a status line reports "Showing
    7 of 16 dishes", and a reset link clears both filters.
-8. **Lightbox** — a gallery photograph opens in a dialog with previous/next, captions, keyboard
+9. **Lightbox** — a gallery photograph opens in a dialog with previous/next, captions, keyboard
    support and a focus trap.
-9. **Ajax contact form** — the message is posted with jQuery's `$.ajax`, the server answers with
-   JSON, and the reply replaces the form's status line; if JavaScript fails, the plain POST still
-   works.
-10. **Confirmations** — any form with `data-confirm` asks before it submits; used on every delete in
+10. **Ajax contact form** — the message is posted with jQuery's `$.ajax`, the server answers with
+    JSON, and the reply replaces the form's status line; if JavaScript fails, the plain POST still
+    works.
+11. **Confirmations** — any form with `data-confirm` asks before it submits; used on every delete in
     the dashboard.
 
-Two more behaviours come from Bootstrap and are credited as such rather than reimplemented: the
-mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`) and the
-dismissible flash messages (Bootstrap's alert component). The project code is the ten features above.
+One further behaviour comes from Bootstrap and is credited as such rather than reimplemented: the
+mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`).
 
 ### 4.6 PHP and Laravel implementation
 
@@ -375,8 +378,8 @@ Counts at the end of the project:
 | Models | 4 | ~200 |
 | Migrations | 4 project + 3 framework | ~150 |
 | Views | 13 | ~900 |
-| CSS | 1 | 1,410 |
-| JavaScript | 1 | 429 |
+| CSS | 1 | 1,434 |
+| JavaScript | 1 | 502 |
 | Tests | 3 | ~330 |
 
 ---
@@ -515,7 +518,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **21 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **20 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    tunnelled, checking the same journeys a person would take, and cleaning up after itself.
@@ -524,7 +527,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **21 passed, 81 assertions**.
+`php artisan test` → **20 passed, 80 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -575,7 +578,7 @@ BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scrip
 
 | Area | Checked |
 | --- | --- |
-| Layout | All pages at 360, 414, 768 and 1,280px; no horizontal overflow |
+| Layout | All pages at 280, 320, 360, 390, 414, 768, 834, 1,024, 1,280, 1,440, 1,920 and 2,560px; no horizontal scroll at any width |
 | Console | Zero errors on every public page and every dashboard page |
 | Navigation | Every link, the mobile menu button, the active state, sign out |
 | Keyboard | Skip link, tab order through the nav and both forms, lightbox focus trap, Escape to close |
@@ -600,6 +603,7 @@ BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scrip
 | The "Add a dish" button crowded the page header | Button placed inside the header block | Moved below the dashboard sub-navigation |
 | The smoke test reported a clean inbox but left two messages behind on the hosted site | Behind the Cloudflare tunnel, Cloudflare's email obfuscation rewrote every address in the HTML to a `/cdn-cgi/l/email-protection` link, so the test's email search matched nothing and its cleanup deleted nothing — yet it passed | Match each run's unique subject line instead of its email, and re-read the inbox to prove the messages are gone before the check can pass |
 | The stale `ExampleTest` expected `/` to return 200 | The login gate now redirects `/` by design | Replaced with the three real suites |
+| The gallery pushed a 280px screen 7px wide | `.gallery-grid` used a fixed `minmax(260px, 1fr)` — a 260px tile in a 265px viewport | Clamped the three card grids to `min(…, 100%)` so a tile can shrink with the screen (PR #10) |
 
 ### 6.6 Deployment
 
@@ -698,11 +702,13 @@ of what it adds, what it fixes and how it was verified.
 | #1 | `feat/database-schema` | `9013744` | Four migrations, models, factories, seeders for sixteen dishes, two accounts and three messages |
 | #2 | `feat/auth` | `db1d478` | Login gate, registration, sessions, site layout, the CSS system, the first fourteen photographs |
 | #3 | `feat/pages` | `91c0cbd` | Five pages, the database-driven menu, the gallery lightbox, the Ajax contact form |
-| #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 21 feature tests |
+| #4 | `feat/admin` | `cdd35ee` | Dashboard, inbox, menu CRUD, the admin middleware, 20 feature tests |
 | #5 | `docs/report` | `06f0c7a` | This report and the README |
 | #6 | `fix/smoke-test-cleanup` | `2f48b42` | Hardened the smoke test's cleanup: match messages by subject and verify they are gone, after Cloudflare's email obfuscation broke the email match |
 | #7 | `docs/pr6-hash` | `de6207c` | Recorded the PR #6 merge commit in the version-control table |
 | #8 | `feat/site-polish` | `45234d1` | Twelve-hour clocks, Google Maps links, the demo password simplified to `123`, a nutmeg logo in the navbar, and a photograph for every dish |
+| #9 | `docs/pr8-hash` | `572ed6f` | Recorded the PR #8 merge commit in the version-control table |
+| #10 | `fix/narrow-screen-grids` | `e6b264a` | Let the card grids shrink below their fixed minimum, so nothing overflows a 280px-wide screen |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
