@@ -48,7 +48,7 @@ them from the dashboard without touching the code.
 | 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 11 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
-| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — ten feature branches, ten merged PRs |
+| 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
 | 9 | Public hosting with a working link | § 6.6, § 6.7 — Cloudflare tunnel |
 | 10 | A report covering the project end to end | this document |
 
@@ -695,7 +695,8 @@ errors, no horizontal overflow, and the stylesheet, jQuery and webfonts all load
 ### 6.8 Version control
 
 Each phase was built on its own branch and merged through a pull request with a written description
-of what it adds, what it fixes and how it was verified.
+of what it adds, what it fixes and how it was verified. The table lists them in order; the complete
+history, including the small bookkeeping PRs that only record an earlier merge hash, is on GitHub.
 
 | PR | Branch | Merge commit | What it delivered |
 | --- | --- | --- | --- |
@@ -709,6 +710,7 @@ of what it adds, what it fixes and how it was verified.
 | #8 | `feat/site-polish` | `45234d1` | Twelve-hour clocks, Google Maps links, the demo password simplified to `123`, a nutmeg logo in the navbar, and a photograph for every dish |
 | #9 | `docs/pr8-hash` | `572ed6f` | Recorded the PR #8 merge commit in the version-control table |
 | #10 | `fix/narrow-screen-grids` | `e6b264a` | Let the card grids shrink below their fixed minimum, so nothing overflows a 280px-wide screen |
+| #11 | `chore/refresh-report-counts` | `5face06` | Reconciled every figure in this report with the shipped code, and removed a placeholder test that padded the test count |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
