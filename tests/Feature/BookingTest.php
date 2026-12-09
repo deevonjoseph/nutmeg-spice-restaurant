@@ -74,7 +74,9 @@ class BookingTest extends TestCase
         // ...but reservations are deliberately the exception.
         $this->get('/book')
             ->assertOk()
-            ->assertSee('Book a table');
+            ->assertSee('Book a table')
+            // The confirmation card is on the page, ready for js/app.js to open.
+            ->assertSee('bookingConfirmed');
     }
 
     public function test_a_guest_can_reserve_a_table(): void
@@ -93,6 +95,25 @@ class BookingTest extends TestCase
         $this->assertSame('18:00', $booking->booking_time);
         $this->assertSame(4, $booking->party_size);
         $this->assertSame(Booking::STATUS_PENDING, $booking->status);
+    }
+
+    public function test_the_ajax_booking_answers_with_the_confirmation_details(): void
+    {
+        $this->room();
+        $date = $this->tomorrow();
+
+        // The booking form is answered in the background for the confirmation
+        // card, so the response carries both the sentence and its details.
+        $this->postJson('/book', $this->payload(['booking_date' => $date, 'party_size' => 4]))
+            ->assertCreated()
+            ->assertJsonStructure(['status', 'booking' => ['name', 'seats', 'time', 'date', 'party_size']])
+            ->assertJsonPath('booking.name', 'Karen Felix')
+            ->assertJsonPath('booking.seats', 'Table for 4')
+            ->assertJsonPath('booking.party_size', 4)
+            ->assertJsonPath('booking.time', '6:00 PM')
+            ->assertJsonPath('booking.date', CarbonImmutable::parse($date)->format('D j M Y'));
+
+        $this->assertDatabaseCount('bookings', 1);
     }
 
     public function test_availability_offers_only_times_that_can_seat_the_party(): void
