@@ -564,10 +564,11 @@ recorded in § 6.5.
 
 ### 6.3 End-to-end smoke test
 
-`node scripts/smoke-test.mjs` walks the whole site over HTTP with a cookie jar: the login gate, a
-wrong password, signing in, all five pages, the menu contents, the contact form both as a plain POST
-and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create → appears on the public
-menu → edit to hidden → delete → gone), the member's 403, and the four static assets. It deletes the
+`node scripts/smoke-test.mjs` walks the whole site over HTTP with a cookie jar: the login gate, its
+create-account form, a wrong password, signing in, all five pages, the menu contents, the contact form
+both as a plain POST and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create →
+appears on the public menu → edit to hidden → delete → gone), the member's 403, and the four static
+assets. It deletes the
 messages and the dish it creates, so the demo data is untouched — and it proves it: after deleting,
 it re-reads the inbox and passes only once the two messages it created are gone. The messages are
 found by their unique subject rather than their email, because a proxy in front of the site rewrites
@@ -637,7 +638,8 @@ Steps taken:
 6. Verified the published site with the smoke test in § 6.3 and by hand (next section).
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
-container, where it migrated, seeded and passed the full 29-check smoke test. Because Aiven requires
+container, where it migrated, seeded and passed the full 29-check smoke test (the suite has since grown
+to 30 — § 6.7). Because Aiven requires
 TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
 verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
 rather than rewriting config.
@@ -681,12 +683,12 @@ Run against the public URL with the smoke test from § 6.3:
 
 ```
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
-→ 29 checks, 0 failed
+→ 30 checks, 0 failed
 ```
 
-So the login gate, the five pages, the database-driven menu, both contact-form paths, the dashboard,
-the inbox, the full menu CRUD round-trip and the member's 403 all behave identically on the public
-address — over HTTPS, from the same application code.
+So the login gate, the shared sign-in / create-account screen, the five pages, the database-driven menu,
+both contact-form paths, the dashboard, the inbox, the full menu CRUD round-trip and the member's 403
+all behave identically on the public address — over HTTPS, from the same application code.
 
 During the tunnel phase, one run through the localhost.run fallback in a busy period reported 19
 failures: every failing check was an error response from the tunnel itself (throttling), not from the
