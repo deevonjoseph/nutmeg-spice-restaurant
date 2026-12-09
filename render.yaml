@@ -1,0 +1,68 @@
+# Render Blueprint for Nutmeg & Spice.
+#
+# One free Docker web service built from the same Dockerfile the app used
+# before: PHP 8.5 CLI plus the application, with a boot sequence that waits for
+# MySQL, runs the migrations, seeds the demo data and then serves on $PORT.
+#
+# The database is an **Aiven for MySQL** service (MySQL 8.4). Aiven requires
+# TLS, so the PHP driver is pointed at Aiven's *project* CA certificate through
+# MYSQL_ATTR_SSL_CA. That CA is a public certificate, so it is committed to the
+# repository at docker/certs/aiven-ca.pem and copied into the image by the
+# Dockerfile's `COPY . .`.
+#
+# Values marked `sync: false` are secrets or environment-specific and are typed
+# into the Render dashboard (they are never stored in this public repo).
+services:
+  - type: web
+    name: nutmeg-spice
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: APP_NAME
+        value: "Nutmeg & Spice"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Generated with `php artisan key:generate --show`; set in the dashboard.
+      - key: APP_KEY
+        sync: false
+      # The service's public URL, e.g. https://nutmeg-spice.onrender.com.
+      - key: APP_URL
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr
+      # A few PHP built-in-server workers so a health check and a visitor at the
+      # same moment do not queue behind each other.
+      - key: PHP_CLI_SERVER_WORKERS
+        value: "4"
+      # Render sits behind its own edge proxy, so honour X-Forwarded-*.
+      - key: TRUSTED_PROXIES
+        value: "*"
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      # Aiven for MySQL connection. Host, user and password come from the
+      # service's "Connection information" page in the Aiven console.
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "14565"
+      - key: DB_DATABASE
+        value: defaultdb
+      - key: DB_USERNAME
+        value: avnadmin
+      - key: DB_PASSWORD
+        sync: false
+      # Path inside the container to Aiven's project CA certificate (TLS).
+      - key: MYSQL_ATTR_SSL_CA
+        value: /app/docker/certs/aiven-ca.pem
