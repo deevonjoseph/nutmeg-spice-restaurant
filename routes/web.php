@@ -14,6 +14,18 @@ use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
+| Throttling
+|--------------------------------------------------------------------------
+| Every throttled route passes a third argument naming its own bucket, as in
+| 'throttle:5,1,login'. Without that name the framework keys the counter on
+| the visitor's address alone, so all guest routes share one tally: a visitor
+| who redraws the booking calendar a few times would spend the sign-in
+| allowance and be locked out of logging in. The name keeps each route's
+| allowance to itself.
+*/
+
+/*
+|--------------------------------------------------------------------------
 | Public routes
 |--------------------------------------------------------------------------
 | Guests are sent to /login by the framework (see bootstrap/app.php).
@@ -21,10 +33,10 @@ use Illuminate\Support\Facades\Route;
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1,login')->name('login.attempt');
 
     Route::get('/register', [AuthController::class, 'createRegistration'])->name('register');
-    Route::post('/register', [AuthController::class, 'storeRegistration'])->middleware('throttle:5,1')->name('register.store');
+    Route::post('/register', [AuthController::class, 'storeRegistration'])->middleware('throttle:5,1,register')->name('register.store');
 });
 
 /*
@@ -48,9 +60,9 @@ Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 */
 Route::get('/book', [BookingController::class, 'create'])->name('book.create');
 Route::get('/book/availability', [BookingController::class, 'availability'])
-    ->middleware('throttle:30,1')->name('book.availability');
+    ->middleware('throttle:30,1,availability')->name('book.availability');
 Route::post('/book', [BookingController::class, 'store'])
-    ->middleware('throttle:10,1')->name('book.store');
+    ->middleware('throttle:10,1,booking')->name('book.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -67,7 +79,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/gallery', [PageController::class, 'gallery'])->name('gallery');
 
     Route::get('/contact', [ContactController::class, 'create'])->name('contact');
-    Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
+    Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1,contact')->name('contact.store');
 });
 
 /*
