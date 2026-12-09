@@ -73,6 +73,26 @@ class SiteGateTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_booking_traffic_does_not_spend_the_sign_in_allowance(): void
+    {
+        // Six checks of the booking calendar sit well inside that route's own
+        // thirty-a-minute allowance. While the routes shared one counter per
+        // visitor those six counted against sign-in too — whose allowance is
+        // five — and the login form below would have answered 429 instead of
+        // refusing the password, locking a prospective admin out of the site.
+        $date = now()->addDays(2)->toDateString();
+
+        for ($i = 0; $i < 6; $i++) {
+            $this->getJson("/book/availability?booking_date={$date}&party_size=2")
+                ->assertOk();
+        }
+
+        $this->post('/login', [
+            'email' => 'member@example.com',
+            'password' => 'not-the-password',
+        ])->assertSessionHasErrors('email');
+    }
+
     public function test_a_failed_sign_in_marks_only_the_sign_in_form(): void
     {
         User::factory()->create([

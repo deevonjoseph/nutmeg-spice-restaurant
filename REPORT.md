@@ -398,6 +398,7 @@ There is no upload path at all, so the server cannot be made to store an arbitra
 | Mass assignment | Models declare `$fillable`; only those fields are ever written |
 | Orphaned data | `restrictOnDelete()` on `menu_items.category_id` — a section with dishes cannot be deleted |
 | Information leakage | Validation messages are field-specific and never echo back a password |
+| Throttle collision | Each throttled route names its own counter (`throttle:5,1,login`, `throttle:30,1,availability`, and so on); without the name the framework keys every guest route on the visitor's address alone, so ordinary booking traffic could spend the sign-in allowance and lock a visitor out (§ 6.5) |
 | Hosting | The public address is HTTPS at Render's edge (TLS terminated there, forwarded to the container); the database connection to Aiven is TLS-encrypted (`MYSQL_ATTR_SSL_CA`); cookies are `HttpOnly`, `SameSite=Lax` |
 
 ### 4.8 Code structure and file organisation
@@ -607,7 +608,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **33 passed, 128 assertions**.
+`php artisan test` → **34 passed, 136 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -619,6 +620,7 @@ Three layers, from cheapest to most realistic:
 | SiteGate | a failed registration marks only the create form | the sign-in form is left clean |
 | SiteGate | a member can sign in | credentials accepted, authenticated |
 | SiteGate | a wrong password is refused | error on `email`, still a guest |
+| SiteGate | booking traffic does not spend the sign-in allowance | six calendar checks leave the login form able to refuse a password, not answer 429 |
 | SiteGate | registration creates a member and signs them in | role stored as `member` |
 | SiteGate | a weak password is refused | validation on `password` |
 | SiteGate | signing out ends the session | `/logout` → `/login`, guest again |
@@ -707,6 +709,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | The stale `ExampleTest` expected `/` to return 200 | The login gate now redirects `/` by design | Replaced with the three real suites |
 | The gallery pushed a 280px screen 7px wide | `.gallery-grid` used a fixed `minmax(260px, 1fr)` — a 260px tile in a 265px viewport | Clamped the three card grids to `min(…, 100%)` so a tile can shrink with the screen (PR #10) |
 | The extended smoke test kept reporting a deleted reservation as still present | Deleting in the dashboard redirects with a flash message that repeats the guest's name, and the next page load matched that flash text, not a lingering row | Consume the flash with a throwaway GET before re-reading the reservation book, then assert the row is genuinely gone |
+| Adding a booking check to the smoke test pushed the login form into a 429 | Every throttled route used Laravel's unnamed form (`throttle:5,1`), whose counter is keyed on the visitor's address rather than the route — so booking and availability traffic shared the sign-in allowance of five | Gave each route its own named counter (`throttle:5,1,login`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`) and added a test that six calendar checks leave the login form able to refuse a password |
 
 ### 6.6 Deployment
 
