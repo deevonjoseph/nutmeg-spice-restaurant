@@ -19,6 +19,7 @@
 |  11. Confirm before deleting
 |  12. Booking availability
 |  13. Booking confirmation card
+|  14. Light / dark mode
 */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -33,6 +34,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initContactForm();
     initConfirmations();
     initBooking();
+    initThemeToggle();
 });
 
 /* 1. Tooltips ------------------------------------------------------------
@@ -771,4 +773,54 @@ function renderSlots(list, slots) {
         label.appendChild(seats);
         list.appendChild(label);
     });
+}
+
+/* 14. Light / dark mode ---------------------------------------------------
+   The switch in the navigation flips data-bs-theme on <html>, which repaints
+   the whole site from the dark block in css/app.css. The choice is remembered
+   in localStorage; the head script reads it back before the first paint so
+   there is no flash. First-time visitors start in light mode. */
+
+function initThemeToggle() {
+    var button = document.querySelector('[data-theme-toggle]');
+
+    if (!button) {
+        return;
+    }
+
+    var root = document.documentElement;
+    var meta = document.querySelector('meta[name="theme-color"]');
+
+    function isDark() {
+        return root.getAttribute('data-bs-theme') === 'dark';
+    }
+
+    function sync() {
+        var dark = isDark();
+        var label = dark ? 'Switch to light mode' : 'Switch to dark mode';
+
+        button.setAttribute('aria-label', label);
+        button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+        button.setAttribute('title', label);
+
+        if (meta) {
+            meta.setAttribute('content', dark ? '#17130f' : '#fbf6ec');
+        }
+    }
+
+    button.addEventListener('click', function () {
+        var dark = !isDark();
+
+        root.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+
+        try {
+            window.localStorage.setItem('theme', dark ? 'dark' : 'light');
+        } catch (e) {
+            // Private mode: the choice still holds for this page view.
+        }
+
+        sync();
+    });
+
+    sync();
 }

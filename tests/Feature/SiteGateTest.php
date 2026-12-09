@@ -28,6 +28,18 @@ class SiteGateTest extends TestCase
             ->assertSee('Create an account');
     }
 
+    public function test_every_page_carries_the_light_dark_switch(): void
+    {
+        // The switch lives in the shared layout, so it is on the pages a guest
+        // can reach. The document starts light, and the head script is what
+        // turns a remembered dark choice back on before the first paint.
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-bs-theme="light"', false)
+            ->assertSee('data-theme-toggle', false)
+            ->assertSee("localStorage.getItem('theme')", false);
+    }
+
     public function test_the_login_page_carries_the_registration_form(): void
     {
         $this->get('/login')

@@ -1704,3 +1704,156 @@ img {
     margin: 0;
     font-weight: 600;
 }
+
+/* 24. Light / dark mode -------------------------------------------------- */
+
+/* The switch in the navigation. It shows a moon while the site is light
+   (press to go dark) and a sun while it is dark. js/app.js flips one
+   attribute on <html> and remembers the choice; the head script reads it back
+   before the first paint, so the page never flashes light and then switches. */
+.theme-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    margin: 0.35rem 0 0;
+    padding: 0;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.18s ease, color 0.18s ease;
+}
+
+.theme-toggle:hover {
+    border-color: var(--spice);
+    color: var(--spice);
+}
+
+.theme-toggle svg {
+    width: 1.15rem;
+    height: 1.15rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* Only one glyph shows at a time. */
+.theme-toggle__sun {
+    display: none;
+}
+
+[data-bs-theme="dark"] .theme-toggle__sun {
+    display: block;
+}
+
+[data-bs-theme="dark"] .theme-toggle__moon {
+    display: none;
+}
+
+@media (min-width: 992px) {
+    .theme-toggle {
+        margin-top: 0;
+    }
+}
+
+/* The dark palette. One attribute on <html> repaints the whole site: the
+   tokens below feed every colour the stylesheet already asks for, and the few
+   rules that named a surface directly are listed after them. */
+[data-bs-theme="dark"] {
+    color-scheme: dark;
+
+    --cream: #17130f;
+    --paper: #211b15;
+    --ink: #f3ebdd;
+    --ink-soft: #bfae9b;
+    --spice: #e0713f;
+    --spice-dark: #ec8a5a;
+    --nutmeg: #c99055;
+    --palm: #7fc9ae;
+    --gold: #e8b64a;
+    --line: #3a2f26;
+    --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+
+/* The translucent navigation bar is named in cream, so it needs its own
+   dark value. */
+[data-bs-theme="dark"] .site-nav {
+    background-color: rgba(23, 19, 15, 0.92);
+}
+
+/* Bootstrap draws the hamburger with a dark SVG; flip it for the dark bar. */
+[data-bs-theme="dark"] .navbar-toggler-icon {
+    filter: invert(1);
+}
+
+/* The skip link, the promo strip and the footer were built as fixed dark
+   "ink" bands. In dark mode the ink token becomes the light text colour, so
+   these three are pinned back to a true dark surface. */
+[data-bs-theme="dark"] .skip-link,
+[data-bs-theme="dark"] .strip,
+[data-bs-theme="dark"] .site-footer {
+    background-color: #100d0a;
+    color: #e7dccb;
+}
+
+[data-bs-theme="dark"] .strip-value a,
+[data-bs-theme="dark"] .footer-brand,
+[data-bs-theme="dark"] .footer-text a,
+[data-bs-theme="dark"] .footer-link {
+    color: #f0e7da;
+}
+
+/* Filled accent surfaces keep a deeper terracotta so their white labels stay
+   readable; the lighter --spice is only for text on the page background. */
+[data-bs-theme="dark"] .btn-spice,
+[data-bs-theme="dark"] .cta-band,
+[data-bs-theme="dark"] .booking-modal__mark,
+[data-bs-theme="dark"] .nav-badge,
+[data-bs-theme="dark"] .admin-nav__badge,
+[data-bs-theme="dark"] .badge-unread,
+[data-bs-theme="dark"] .admin-filters__link.is-active {
+    background-color: #b4441c;
+    border-color: #b4441c;
+}
+
+[data-bs-theme="dark"] .btn-spice:hover,
+[data-bs-theme="dark"] .btn-spice:focus {
+    background-color: #8f3414;
+    border-color: #8f3414;
+}
+
+/* The overview badge sits on a light active chip, so its label stays dark. */
+[data-bs-theme="dark"] .admin-nav__link.is-active .admin-nav__badge {
+    color: #17130f;
+}
+
+/* One-off light surfaces named with a literal hex. */
+[data-bs-theme="dark"] .section--tinted {
+    background-color: #1d1813;
+}
+
+[data-bs-theme="dark"] .demo-note code {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+[data-bs-theme="dark"] .pill {
+    background: #2b241d;
+}
+
+[data-bs-theme="dark"] .pill--ok {
+    background: #1e2f28;
+    color: #84d3b2;
+}
+
+[data-bs-theme="dark"] .pill--muted {
+    background: #26201a;
+}
+
+[data-bs-theme="dark"] .slot-chip:has(input:checked) {
+    background: #2a1d13;
+}
