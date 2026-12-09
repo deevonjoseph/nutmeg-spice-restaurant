@@ -9,10 +9,10 @@ menu and a contact form that stores messages.
 
 | | |
 | --- | --- |
-| **Live site** | https://guestbook-enlarge-settings-float.trycloudflare.com |
+| **Live site** | https://nutmeg-spice-production.up.railway.app |
 | **Source code** | https://github.com/deevonjoseph/nutmeg-spice-restaurant |
 | **Framework** | Laravel 13.45.0 on PHP 8.5.12 |
-| **Database** | MariaDB 10.11.16 (`nutmeg_spice`) |
+| **Database** | MySQL 8 on Railway (managed); MariaDB 10.11.16 for local development |
 | **Demo owner account** | `admin@nutmegspice.test` / `123` |
 | **Demo member account** | `member@nutmegspice.test` / `123` |
 
@@ -49,7 +49,7 @@ them from the dashboard without touching the code.
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
 | 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
-| 9 | Public hosting with a working link | § 6.6, § 6.7 — Cloudflare tunnel |
+| 9 | Public hosting with a working link | § 6.6, § 6.7 — Railway (Docker + managed MySQL) |
 | 10 | A report covering the project end to end | this document |
 
 ### 1.3 Scope
@@ -141,7 +141,7 @@ reasons that matter to this project specifically:
 | jQuery | 3.7.1 (SRI-verified) | DOM helpers, Ajax submission |
 | PHPUnit | 11.x | Automated tests |
 | Git / GitHub | — | Version control, pull requests |
-| Cloudflare Quick Tunnel | — | HTTPS tunnel to the local server (see § 6.6) |
+| Railway | — | Docker container + managed MySQL, served over HTTPS (see § 6.6) |
 
 ### 3.3 Front end
 
@@ -170,10 +170,10 @@ delegation on the inbox — and plain DOM APIs everywhere else.
 
 XAMPP supplies Apache, PHP and MariaDB on Windows. Composer installs Laravel and its dependencies.
 VS Code (with the PowerShell terminal) is the editor. Git records each phase on its own branch, and
-GitHub holds the remote, the pull requests and the issue-style PR descriptions. The published copy is
-reached through a **Cloudflare Quick Tunnel** driven by `cloudflared`, which terminates TLS at its
-edge and forwards requests to the local Apache server; an SSH fallback through `localhost.run` was
-used briefly while Cloudflare provisioning was rate-limited (§ 6.6).
+GitHub holds the remote, the pull requests and the issue-style PR descriptions. The published copy
+runs on **Railway** as a Docker container with a managed MySQL database; an earlier version used a
+**Cloudflare Quick Tunnel** driven by `cloudflared`, with an SSH fallback through `localhost.run`
+while Cloudflare provisioning was rate-limited (§ 6.6).
 
 ---
 
@@ -359,7 +359,7 @@ There is no upload path at all, so the server cannot be made to store an arbitra
 | Mass assignment | Models declare `$fillable`; only those fields are ever written |
 | Orphaned data | `restrictOnDelete()` on `menu_items.category_id` — a section with dishes cannot be deleted |
 | Information leakage | Validation messages are field-specific and never echo back a password |
-| Hosting | The public address is HTTPS at the tunnel edge (TLS terminated there, forwarded to Apache); cookies are `HttpOnly`, `SameSite=Lax` |
+| Hosting | The public address is HTTPS at Railway's edge (TLS terminated there, forwarded to the container); cookies are `HttpOnly`, `SameSite=Lax` |
 
 ### 4.8 Code structure and file organisation
 
@@ -571,7 +571,7 @@ addresses in the HTML (the bug in § 6.5).
 The same script takes a `BASE_URL`, which is how the hosted site is verified:
 
 ```bash
-BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
 ```
 
 ### 6.4 Manual and browser testing
@@ -607,57 +607,48 @@ BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts
 
 ### 6.6 Deployment
 
-The site runs on XAMPP (Apache + MariaDB) and is published through an **HTTPS reverse tunnel**, so
-the local server is reachable from any machine without opening a port on the router or paying for a
-host. The published copy uses a **Cloudflare Quick Tunnel** driven by `cloudflared` 2026.12.0.
+The site is published on **Railway** as a container, with a managed MySQL database. Railway builds
+the repository's `Dockerfile` and serves the result over HTTPS at a stable address that does not
+change between deploys. The image carries PHP 8.5 with the extensions Laravel and MySQL need
+(`pdo_mysql`, `mbstring`, `bcmath`, `zip`) and the locked Composer dependencies. On boot it waits for
+MySQL, runs the migrations, seeds the demo data — the seeders are idempotent, so a restart does not
+duplicate rows — and serves the application on the port Railway assigns. No Node build is required,
+because the layout loads Bootstrap and jQuery from a CDN and uses the committed `public/css/app.css`
+and `public/js/app.js`.
 
 Steps taken:
 
-1. Started Apache and MariaDB from XAMPP and confirmed the site at
-   `http://localhost/nutmeg-spice-restaurant/public`.
-2. Added a dedicated Apache virtual host for the published copy
-   (`C:\xampp\apache\conf\extra\httpd-nutmeg.conf`): a second listener on port 8080 whose
-   `DocumentRoot` is the Laravel `public/` directory. Serving the document root rather than the
-   project root is what makes the public address clean — `/menu`, not
-   `/nutmeg-spice-restaurant/public/menu`.
-3. Set `SetEnv HTTPS on` in that vhost. The tunnel terminates TLS and forwards plain HTTP to Apache,
-   so without it PHP reports the request as insecure and Laravel generates `http://` links,
-   form actions and redirects. With it, the whole public site stays on `https://`. Port 80 is
-   untouched, so local development still behaves normally.
-4. Scoped `trustProxies` to loopback in `bootstrap/app.php`, so the forwarded scheme and host from
-   the local tunnel client are honoured while an outside client cannot spoof forwarded headers.
-5. Provisioned the tunnel with
-   `cloudflared tunnel --url http://localhost:8080 --no-autoupdate` and captured the assigned
-   `https://….trycloudflare.com` address.
+1. Added a `Dockerfile` (PHP 8.5 + extensions + Composer) and a `railway.json` that builds it and
+   health-checks `/login`.
+2. Made trusted proxies configurable in `bootstrap/app.php` and set `TRUSTED_PROXIES=*` for Railway,
+   so the edge proxy's `X-Forwarded-Proto` is honoured and generated links stay on `https://`.
+3. Taught `config/database.php` to fall back to the `MYSQL*` names Railway's MySQL plugin injects, so
+   a deploy cannot silently fall back to sqlite.
+4. Provisioned the service and a managed MySQL database, then set the application variables
+   (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, the `DB_*` set and `TRUSTED_PROXIES`).
+5. Generated the public domain and set `APP_URL` to it, then redeployed so the stored URL matched.
 6. Verified the published site with the smoke test in § 6.3 and by hand (next section).
 
-Provisioning was not straightforward, and the record should say so. The first two attempts to
-create an account-less Quick Tunnel from this network were refused:
+The image was proved before it ever reached the host: built locally and run against a real MySQL 8
+container, where it migrated, seeded and passed the full 29-check smoke test. A second run that
+supplied only the `MYSQL*` variables resolved to the same database, which is what made the Railway
+configuration a matter of setting variables rather than rewriting config.
 
-```
-Requesting new quick Tunnel on trycloudflare.com...
-quick tunnel provisioning failed with status 429: [10000] Tunnelstore request failed
-```
+**Hosted URL:** https://nutmeg-spice-production.up.railway.app
 
-As a fallback I ran an SSH reverse tunnel through **localhost.run**. It proved the deployment was
-sound — the login gate, pages and forms all worked over its HTTPS address — but its free tier
-throttled this connection hard, reporting delays of up to eighteen minutes between requests, which
-made it unusable as the published link. Retrying Cloudflare shortly afterwards provisioned a tunnel
-successfully, and that is the address below: a fresh Quick Tunnel, running against the same local
-Apache server on port 8080.
+That URL is permanent for the life of the deployment: it is a Railway service domain, not a tunnel,
+so stopping or rebuilding the service does not change it. The Railway free plan allows one project
+with up to three services — enough for the application and its database — and puts idle services to
+sleep, waking them on the next request, so the first visit after a quiet period takes a few seconds
+longer. That is ample for a project of this size, and the `Dockerfile`, `railway.json` and the
+environment variable table in the README are enough to reproduce the deployment from a clean account.
 
-**Hosted URL:** https://guestbook-enlarge-settings-float.trycloudflare.com
+An earlier version was published through a **Cloudflare Quick Tunnel**. It worked — the login gate,
+pages, forms and CRUD all passed over its HTTPS address — but a Quick Tunnel lives only as long as
+the `cloudflared` process and its hostname changes on restart. That fragility is precisely what the
+move to a permanent host removed, and the lessons it produced are still recorded below.
 
-Two honest limitations, both of which belong in the record:
-
-- The address is **temporary**. A Quick Tunnel lives only as long as the `cloudflared` process, and
-  the hostname changes if the tunnel is restarted. The URL above was live and verified when the
-  project was submitted; the source, the database seed and the exact command to bring it back up
-  are all in the repository.
-- It is a demonstration link, not a production host. Moving to a permanent host means pointing
-  Laravel at a managed MySQL database and the `public/` directory — no application code changes.
-
-Two artefacts of running behind a tunnel are worth recording, because both produced real findings.
+Two artefacts of that tunnel phase are worth recording, because both produced real findings.
 The first is a test bug: a tunnel proxy occasionally closes a reused keep-alive socket mid-response,
 which made the Node smoke test fail with `UND_ERR_SOCKET`. The test now sends `Connection: close` and
 retries **reads** only — never a POST, which could double-create a dish or a message.
@@ -673,7 +664,7 @@ silently do nothing.
 Run against the public URL with the smoke test from § 6.3:
 
 ```
-BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
 → 29 checks, 0 failed
 ```
 
@@ -681,13 +672,13 @@ So the login gate, the five pages, the database-driven menu, both contact-form p
 the inbox, the full menu CRUD round-trip and the member's 403 all behave identically on the public
 address — over HTTPS, from the same application code.
 
-One run through the localhost.run fallback, during one of its busy periods, reported 19 failures:
-every failing check was an error response from the tunnel itself (throttling), not from the
-application, and the same script passed 29/29 on the next run with no code change. I record it
-rather than hide it, because it is a property of that free tunnel, not of the site — and it is the
-clearest argument for moving the project to a permanent host.
+During the tunnel phase, one run through the localhost.run fallback in a busy period reported 19
+failures: every failing check was an error response from the tunnel itself (throttling), not from the
+application, and the same script passed 29/29 on the next run with no code change. It is recorded
+rather than hidden because it is a property of that free tunnel, not of the site — and it is the
+clearest argument for moving to a permanent host.
 
-The same journeys were also walked by hand through the tunnel: the redirect to login, signing in,
+The same journeys were walked by hand on the Railway address: the redirect to login, signing in,
 each page, a message written and found in the inbox, a dish added and seen on the public menu, then
 deleted. The pages were opened in a real browser at desktop and phone widths with zero console
 errors, no horizontal overflow, and the stylesheet, jQuery and webfonts all loading over HTTPS.
@@ -711,6 +702,9 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #9 | `docs/pr8-hash` | `572ed6f` | Recorded the PR #8 merge commit in the version-control table |
 | #10 | `fix/narrow-screen-grids` | `e6b264a` | Let the card grids shrink below their fixed minimum, so nothing overflows a 280px-wide screen |
 | #11 | `chore/refresh-report-counts` | `5face06` | Reconciled every figure in this report with the shipped code, and removed a placeholder test that padded the test count |
+| #12 | `docs/pr11-hash` | `a291039` | Recorded the PR #11 merge commit in the version-control table |
+| #13 | `deploy/railway` | `12336bd` | `Dockerfile`, `railway.json`, env-driven trusted proxies and a MySQL variable fallback, so the site runs as a container on Railway with a managed database |
+| #14 | `docs/tunnel-url` | `cd3dc68` | Pointed the live-site links at the current public address after the tunnel hostname changed |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
@@ -754,17 +748,20 @@ finished plate that I could find; for those I show the ingredient the dish is bu
 in coconut milk for Oil Down, and the bark and spices for Mauby — rather than a picture of a different
 dish, which would have been dishonest.
 
-**Deployment by tunnel** has a real limitation: the URL is temporary. I kept the deployment steps in
-the README so the site can be brought back up in two commands, and noted the move to a permanent host
-as the first next step.
+**Deployment** began as a workaround: a Cloudflare Quick Tunnel whose hostname changed on every
+restart and that lived only while the `cloudflared` process ran. Rather than ship a link that went
+stale, I containerised the application and moved it to Railway with a managed MySQL database, so the
+submission link is stable. Building the image and proving it against a real MySQL container before
+deploying is what kept the move boring — the risky parts had already run once before Railway saw
+them.
 
 **Money as a decimal** taught me why floats should not touch prices. The formatter bug was a
 two-character mistake with a visible, trust-damaging result on a restaurant menu.
 
 ### 7.3 What I would do differently, and what comes next
 
-- **Permanent hosting.** A small VPS or a managed Laravel host with a MySQL database would give a
-  stable URL instead of a tunnel.
+- **A custom domain.** The site has a stable Railway URL now; pointing a domain at it would make the
+  address the restaurant's own rather than a host's subdomain.
 - **Email delivery.** The inbox works, but the owner only notices a message when they open the
   dashboard. A queued notification (`Mail::queue`) would push it to them; the existing `jobs` table
   is already there.

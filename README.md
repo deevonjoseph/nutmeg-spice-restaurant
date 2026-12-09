@@ -3,7 +3,7 @@
 A full-stack restaurant website for a fictional Grenadian kitchen on the Carenage in St. George's.
 Built with Laravel 13 and MySQL for the Web Design final project (2026).
 
-**Live site:** https://guestbook-enlarge-settings-float.trycloudflare.com
+**Live site:** https://nutmeg-spice-production.up.railway.app
 
 | Demo account | Email | Password |
 | --- | --- | --- |
@@ -46,12 +46,12 @@ Changes made in the dashboard appear on the public menu immediately.
 | --- | --- | --- |
 | Framework | Laravel | 13.45.0 |
 | Language | PHP | 8.5.12 |
-| Database | MariaDB (MySQL compatible) | 10.11.16 |
+| Database | MySQL 8 (Railway) / MariaDB (local) | 8.0 / 10.11.16 |
 | Layout & components | Bootstrap | 5.3.3 (CDN) |
 | Front end | Blade templates, hand-written CSS, vanilla JavaScript + jQuery | jQuery 3.7.1 |
-| Web server | Apache (XAMPP) | 2.4.x |
+| Web server | PHP built-in server (Railway) / Apache (XAMPP, local) | 8.5 / 2.4.x |
 | Tests | PHPUnit (SQLite in memory) | 11.x |
-| Hosting | HTTPS reverse tunnel to the local Apache server | — |
+| Hosting | Railway — Docker container + managed MySQL, served over HTTPS | — |
 
 Bootstrap 5.3.3 is loaded from jsDelivr. It supplies the responsive grid (`container`, `row`,
 `col-*`), the flash-message alerts with their dismiss button, the paginator markup, and the handful of
@@ -135,13 +135,69 @@ php artisan serve        # or point Apache at the public/ directory
 ```bash
 php artisan test                    # 20 feature tests, 80 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
-BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
 ```
 
 The smoke test creates a message and a dish, then removes them again and re-reads the inbox to prove
 the demo data is exactly as it found it. It matches its own messages by their unique subject, not by
-email — a tunnel in front of the site rewrites email addresses, and a search for them would silently
-find nothing.
+email — a proxy in front of the site can rewrite email addresses, and a search for them would
+silently find nothing.
+
+---
+
+## Deployment
+
+The published copy runs on **Railway** as a Docker container with a managed MySQL database. The
+repository's `Dockerfile` installs PHP 8.5 with the extensions Laravel needs, the locked Composer
+dependencies, and a boot command that waits for MySQL, migrates, seeds and then serves on the port
+Railway assigns. `railway.json` selects that Dockerfile and health-checks `/login`.
+
+Railway builds the repository, so the steps are the same from a clean account. Provision the project,
+the database and the service, set the variables in the table below, then upload:
+
+```bash
+railway login
+railway init --name nutmeg-spice-restaurant
+railway add -d mysql -s mysql          # comes up as a service named MySQL
+railway add -s nutmeg-spice
+# set the variables from the table below, for example:
+railway variable set "APP_ENV=production" "APP_DEBUG=false" \
+  'DB_HOST=${{MySQL.MYSQLHOST}}' --service nutmeg-spice
+railway up --service nutmeg-spice
+railway domain --service nutmeg-spice  # prints the permanent https address
+```
+
+Set `APP_URL` to that address and redeploy, so every generated link uses it:
+`railway deployment redeploy --service nutmeg-spice`.
+
+Set these variables on the `nutmeg-spice` service (the `${{…}}` values are Railway references, and
+`APP_KEY` comes from `php artisan key:generate --show`):
+
+| Variable | Value | Why |
+| --- | --- | --- |
+| `APP_NAME` | `Nutmeg & Spice` | Shown in titles and the layout |
+| `APP_ENV` / `APP_DEBUG` | `production` / `false` | Production behaviour, no stack traces to visitors |
+| `APP_KEY` | `base64:…` | Encrypts sessions and signed cookies |
+| `APP_URL` | the Railway domain | Absolute URLs in redirects, assets and forms |
+| `LOG_CHANNEL` | `stderr` | Railway collects logs from stdout/stderr |
+| `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` | The migrations already create those tables |
+| `TRUSTED_PROXIES` | `*` | Railway terminates TLS; without it links are generated as `http://` |
+| `DB_CONNECTION` | `mysql` | The brief requires MySQL, not sqlite |
+| `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | `${{MySQL.MYSQLHOST}}`, `${{MySQL.MYSQLPORT}}`, `${{MySQL.MYSQLDATABASE}}`, `${{MySQL.MYSQLUSER}}`, `${{MySQL.MYSQLPASSWORD}}` | Read the database credentials from the MySQL service instead of copying them |
+
+The image also runs locally, against any MySQL:
+
+```bash
+docker build -t nutmeg-spice .
+docker run --rm -p 8080:8080 \
+  -e APP_KEY="$(php artisan key:generate --show)" \
+  -e DB_CONNECTION=mysql -e DB_HOST=host.docker.internal \
+  -e DB_DATABASE=nutmeg_spice -e DB_USERNAME=nutmeg -e DB_PASSWORD=your-password \
+  nutmeg-spice
+```
+
+On the free plan the service sleeps after a few idle minutes and wakes on the next request, so the
+first visit after a pause can take a few seconds; after that it responds normally.
 
 ---
 
