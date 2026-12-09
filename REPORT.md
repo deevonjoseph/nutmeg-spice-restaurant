@@ -830,6 +830,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #19 | `feat/login-signup` | `af81b65` | Sign in and create an account on one page: the sign-up form joins the login view (register view deleted), errors are scoped per form, and the smoke suite grows to 30 checks |
 | #20 | `docs/pr19-hash` | `c3edb1e` | Recorded the PR #18 and #19 merge commits in this table |
 | #21 | `docs/verify-30` | `68eed7a` | Refreshed the live-verification section to the 30-check smoke run |
+| #22 | `feat/booking` | `14ef812` | Public table reservations with live availability: the booking page, the availability service reading `config/bookings.php`, the owner's reservation book, the `bookings` table, 9 feature tests and a smoke suite grown to 37 checks |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
