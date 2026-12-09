@@ -22,7 +22,7 @@
 
                 <div class="d-flex flex-wrap gap-2 mt-4">
                     <a class="btn btn-spice btn-lg" href="{{ route('menu') }}">See the menu</a>
-                    <a class="btn btn-outline-dark btn-lg" href="{{ route('contact') }}">Book a table</a>
+                    <a class="btn btn-outline-dark btn-lg" href="{{ route('book.create') }}">Book a table</a>
                 </div>
             </div>
 

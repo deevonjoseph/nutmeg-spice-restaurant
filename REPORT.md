@@ -1,7 +1,7 @@
 # Web Design Final Project — Project Report
 
 **Project:** Nutmeg & Spice — a restaurant website with a working login system, a database-driven
-menu and a contact form that stores messages.
+menu, a contact form that stores messages, and a public table-reservation page with real availability.
 
 **Student:** DeEvon Joseph
 **Course:** Web Design
@@ -29,13 +29,16 @@ control through branches and pull requests, and public hosting.
 I built the website for **Nutmeg & Spice**, a fictional Grenadian restaurant on the Carenage in
 St. George's. The site has two sides:
 
-- **The public side** — five pages (Home, About, Menu, Gallery, Contact) plus a single
-  login / register page, all sitting behind a login gate as the brief requires.
+- **The public side** — five pages (Home, About, Menu, Gallery, Contact), a single login / register
+  page, and a table-reservation page. The five reading pages and the login page sit behind a login
+  gate as the brief requires; reservations are the one documented exception, because a guest who
+  wants a table should not have to create an account first.
 - **The owner's side** — a dashboard where the restaurant's owner reads the messages the contact
-  form collects, marks them read, and creates, edits or deletes dishes on the menu.
+  form collects, works the reservation book, and creates, edits or deletes dishes on the menu.
 
 Nothing on the menu is hard-coded in the templates. Dishes come from MySQL, and the owner changes
-them from the dashboard without touching the code.
+them from the dashboard without touching the code. Reservations are stored the same way: a booking
+made on the public page lands in the database and appears in the owner's reservation book.
 
 ### 1.2 Objectives
 
@@ -45,7 +48,7 @@ them from the dashboard without touching the code.
 | 2 | A working login system that visitors must pass through | § 4.6, § 6.2 — `auth` middleware, `redirectGuestsTo('/login')` |
 | 3 | A contact form that stores messages in MySQL | § 5, § 6.2 — `messages` table, `ContactController` |
 | 4 | A responsive, accessible design with transitions, tooltips and alt text | § 4.3, § 4.4 |
-| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 11 features |
+| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 12 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
 | 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
@@ -55,11 +58,12 @@ them from the dashboard without touching the code.
 ### 1.3 Scope
 
 In scope: the five public pages, accounts and the login gate, the database-driven menu, the contact
-form and its inbox, menu management, the visual design, and deployment.
+form and its inbox, menu management, table reservations with live availability, the visual design,
+and deployment.
 
-Out of scope: online ordering and payments, table reservations with a calendar, email delivery of
-contact messages (the owner replies from their own mail client, which the inbox links to), and
-multi-language support. These are noted in § 7.3 as the natural next steps.
+Out of scope: online ordering and payments, email delivery of contact messages or booking
+confirmations (the owner replies from their own mail client, which the inbox and the reservation book
+link to), and multi-language support. These are noted in § 7.3 as the natural next steps.
 
 ---
 
@@ -86,9 +90,10 @@ photographs are real, openly licensed pictures of Caribbean food and kitchens, c
 | --- | --- | --- |
 | A visitor planning dinner | "What do you serve, and how much is it?" | The Menu page, read from the database, with EC$ prices and photographs |
 | A visitor checking the door | "Are you open tonight?" | Live open/closed badge on every page, computed in Grenada time |
-| Someone with a question or a booking | "How do I reach you?" | The contact form — the message lands in the owner's inbox |
+| A diner wanting a table | "Can I book, and when are you free?" | The booking page — a date and a party size, then only the seating times that can still take the party |
+| Someone with a question | "How do I reach you?" | The contact form — the message lands in the owner's inbox |
 | A curious diner | "What is this place like?" | The About page and the Gallery |
-| The owner | "Did anyone write to us? What is on the menu?" | The dashboard, the inbox and menu management |
+| The owner | "Did anyone write to us? Who is booked in? What is on the menu?" | The dashboard, the inbox, the reservation book and menu management |
 
 ### 2.3 What the site must do for the business
 
@@ -99,12 +104,18 @@ photographs are real, openly licensed pictures of Caribbean food and kitchens, c
 3. **Look like the room.** Warm, unhurried, Caribbean — not a generic template.
 4. **Work on a phone.** Most people find a restaurant on a phone, often on a slow connection.
 5. **Protect the owner's tools.** Only the owner may see messages or change the menu.
+6. **Take table bookings.** A phone number and a contact form are not a booking system. Guests need
+   to see which times are still free and ask for one, and the owner needs a book to confirm or cancel
+   from — and the same table must never be sold twice.
 
 ### 2.4 Content
 
 - **Menu** — four sections, sixteen dishes: five mains (Oil Down EC$28, Chicken Roti EC$22, Grilled
   Snapper EC$38, Curry Lambie EC$34, Stewed Oxtail EC$36), four sides, four drinks, three desserts.
-- **Hours** — Monday to Saturday, 11:00 AM to 10:00 PM; closed Sunday.
+- **Hours** — Monday to Saturday, 11:00 AM to 10:00 PM; closed Sunday. Reservations are taken in
+  30-minute seatings: lunch from 11:30 AM to 2:30 PM and dinner from 5:30 PM to 9:30 PM (10:00 PM on
+  Friday), Saturday 11:30 AM to 3:00 PM and 5:00 PM to 10:00 PM, up to 60 days ahead, for parties of
+  up to twelve online.
 - **Address** — the Carenage, St. George's, Grenada. A map link opens the location in the visitor's
   own maps application.
 - **Photography** — twenty-five openly licensed photographs, credited in the README.
@@ -119,10 +130,12 @@ The brief allows a framework, and names Laravel as one of the accepted choices. 
 reasons that matter to this project specifically:
 
 1. **Routing groups and middleware** let the login gate be declared once. Every protected page sits
-   inside a group with `auth`, and every owner page inside a group with `auth` + `admin`. There is no
-   page where I have to remember to check a session by hand.
+   inside a group with `auth`, every owner page inside a group with `auth` + `admin`, and the one
+   page a guest may use without an account — the booking page — sits in its own group with `throttle`
+   but no `auth`. The exception lives in `routes/web.php` where it can be seen and explained, not
+   buried in a controller.
 2. **Migrations and seeders** make the database reproducible. A fresh clone runs
-   `php artisan migrate --seed` and has the same four tables and sixteen dishes I tested against.
+   `php artisan migrate --seed` and has the same five tables and sixteen dishes I tested against.
 3. **Eloquent** binds every value as a parameter, so the SQL injection protection the rubric asks for
    is a property of the code, not a habit I have to maintain.
 4. **Blade** escapes output by default (`{{ $dish->name }}`), so stored text from the contact form can
@@ -146,7 +159,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 1,434 lines) organised into 21
+The design is hand-written CSS in one file (`public/css/app.css`, 1,603 lines) organised into 22
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -211,19 +224,24 @@ has depth without looking busy.
 ```
 Login  ──►  Home  ──►  About / Menu / Gallery / Contact
               │
+              └── Book a table  (open to anyone, no account needed)
+              │
               └── (admin only)  Dashboard ──► Inbox
+                                           ├─► Reservations
                                            └─► Menu management
 ```
 
-- **Navigation** is one sticky bar: the wordmark, five links, the live open/closed badge, and either
-  Sign in / Register or — once signed in — Sign out, with the owner's **Dashboard** link carrying the
-  unread count as a small badge.
+- **Navigation** is one sticky bar: the wordmark, six links (Home, About, Menu, Gallery, Book a table,
+  Contact), the live open/closed badge, and either Sign in / Register or — once signed in — Sign out,
+  with the owner's **Dashboard** link carrying the unread count as a small badge.
 - **Every page** has one `<h1>`, a section eyebrow, and a clear primary action, so a visitor always
   knows where they are and what to do next.
 - **The menu** is grouped by section, each section headed by its name and description from the
   database, with an "All / Mains / Sides / Drinks / Desserts" filter above it.
-- **The dashboard** uses a sub-navigation (Overview, Inbox with a count, Menu) so the owner can move
-  between the three jobs without going back through the site.
+- **The reservation page** is the one link a guest may follow without signing in: a date and a party
+  size, then the times that can actually seat them, then the guest's name and address.
+- **The dashboard** uses a sub-navigation (Overview, Inbox with a count, Reservations, Menu) so the
+  owner can move between the jobs without going back through the site.
 
 ### 4.3 Responsive design
 
@@ -264,7 +282,7 @@ scroll horizontally (measured inside the page, and again through the published a
 
 ### 4.5 JavaScript interactivity
 
-`public/js/app.js` is organised into eleven numbered sections, each in its own function or guarded
+`public/js/app.js` is organised into twelve numbered sections, each in its own function or guarded
 block so it only runs where its markup exists:
 
 1. **Tooltips** — the opening-hours badge explains itself on hover and focus.
@@ -289,20 +307,29 @@ block so it only runs where its markup exists:
     works.
 11. **Confirmations** — any form with `data-confirm` asks before it submits; used on every delete in
     the dashboard.
+12. **Booking availability** — as the guest changes the date or the party size, the page asks
+    `/book/availability` which seatings can still take that party and redraws the list, updating the
+    hidden field the second form submits. With scripting off the first form reloads the page and the
+    server renders the same list.
 
 One further behaviour comes from Bootstrap and is credited as such rather than reimplemented: the
 mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`).
 
 ### 4.6 PHP and Laravel implementation
 
-**Routes** (`routes/web.php`, 21 application routes) are in three groups:
+**Routes** (`routes/web.php`, 30 application routes) are in four groups:
 
 ```php
 Route::middleware('guest')->group(...);                       // login, register
 Route::middleware('auth')->group(...);                        // home, about, menu, gallery, contact, logout
+Route::prefix('book')->name('book.')->group(...);             // reservations — the one public group, no auth
 Route::prefix('admin')->name('admin.')
-     ->middleware(['auth', 'admin'])->group(...);             // dashboard, inbox, menu CRUD
+     ->middleware(['auth', 'admin'])->group(...);             // dashboard, inbox, reservations, menu CRUD
 ```
+
+The booking group is deliberately outside `auth`: a guest has to be able to book a table without an
+account, so that one exception is written where it can be seen — in the route file, with a comment —
+rather than folded into a controller.
 
 **Controllers** each own one job:
 
@@ -313,9 +340,17 @@ Route::prefix('admin')->name('admin.')
 | `MenuController` | Available dishes grouped by section, ordered by each section's position |
 | `ContactController` | Validate, store, and answer either with a redirect + flash or with JSON for Ajax |
 | `PageController` | About and Gallery |
-| `Admin\DashboardController` | Four counts, the latest five messages, per-section counts |
+| `BookingController` | The public reservation page: draw the times, answer `/book/availability` with JSON, store a booking after re-checking the slot under a row lock |
+| `Admin\DashboardController` | Dish, message and reservation counts, the latest five messages, per-section counts, the next reservations |
 | `Admin\MessageController` | Paginated inbox, read/unread toggle, delete |
+| `Admin\BookingController` | The reservation book: upcoming / past / all, confirm or cancel a table, delete |
 | `Admin\MenuItemController` | Index, create, store, edit, update, destroy — all validated |
+
+The booking logic that both the public page and the admin book depend on lives in one service,
+`App\Services\BookingCalendar`, rather than in a controller: it owns the config (slot length, capacity,
+party limits, opening windows), works out which seatings are still free on a date, and counts the
+seats already taken. The public controller and the dashboard ask the same object the same question, so
+the number a guest sees and the number the owner sees cannot drift apart.
 
 **Models** carry the relationships and the few bits of presentation logic that belong to the data:
 
@@ -324,6 +359,8 @@ Route::prefix('admin')->name('admin.')
   testing and fixed.)
 - `Category::menuItems()` and `MenuItem::category()` define the foreign key; `Message::scopeUnread()`
   and `User::isAdmin()` keep the dashboard readable.
+- `Booking::scopeActive()` hides cancelled rows (a cancelled booking frees its seats), `scopeUpcomingFirst()`
+  orders the book by the date and time it will happen, and `formattedTime()` prints `18:30` as `6:30 PM`.
 
 **Blade views** are split into a layout (`layouts/app.blade.php`) with named sections, page views,
 auth views, and an `admin/` folder with its own partial navigation. The layout receives the unread
@@ -376,13 +413,13 @@ Counts at the end of the project:
 
 | Area | Files | Lines |
 | --- | --- | --- |
-| Controllers | 8 | ~600 |
-| Models | 4 | ~200 |
-| Migrations | 4 project + 3 framework | ~150 |
-| Views | 13 | ~900 |
-| CSS | 1 | 1,434 |
-| JavaScript | 1 | 502 |
-| Tests | 3 | ~330 |
+| Controllers | 11 | ~808 |
+| Models | 5 | ~271 |
+| Migrations | 5 project + 3 framework | ~324 |
+| Views | 15 | ~1,575 |
+| CSS | 1 | 1,603 |
+| JavaScript | 1 | 619 |
+| Tests | 4 | ~610 |
 
 ---
 
@@ -391,7 +428,7 @@ Counts at the end of the project:
 ### 5.1 Overview
 
 The database is `nutmeg_spice`, on MariaDB 10.11 with `utf8mb4` so Grenadian names and accented text
-store correctly. Four project tables carry the site's own data; Laravel adds `sessions`, `cache`,
+store correctly. Five project tables carry the site's own data; Laravel adds `sessions`, `cache`,
 `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `migrations` and `password_reset_tokens` for its
 own machinery.
 
@@ -420,6 +457,10 @@ users                          categories
 
 messages          (independent of users: most senders have no account)
   id, name, email, subject, body, is_read, created_at, updated_at
+
+bookings          (also independent of users: a guest books without an account)
+  id, name, email, phone, party_size, booking_date, booking_time,
+      status ('pending' | 'confirmed' | 'cancelled'), notes, created_at, updated_at
 ```
 
 ### 5.2 Tables
@@ -487,23 +528,60 @@ in the dashboard rather than silently remove or orphan the food.
 and a message should survive the deletion of an account. The sender's name and address are stored
 with the message itself, which is what makes the inbox usable by the owner alone.
 
+**bookings** — one row per table request.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | bigint, PK | |
+| `name` | varchar(255) | The guest's name, from the form |
+| `email` | varchar(255) | Where the owner replies |
+| `phone` | varchar(40) | Required on the form, so the owner can reach a guest on the day |
+| `booking_date` | date | Stored as a plain date — no timezone conversion hidden in a column |
+| `booking_time` | varchar(5) | A half-hour seating as `HH:MM`, e.g. `18:30` |
+| `party_size` | unsigned smallint | Number of diners; bounded by config (1–12) |
+| `notes` | text, nullable | Allergies, a high chair, a birthday |
+| `status` | varchar(20), default `pending` | `pending`, `confirmed` or `cancelled` |
+| `created_at`, `updated_at` | timestamps | `created_at` orders the book |
+
+`bookings` is **not** keyed to `users` either, for the same reason messages are not: the whole point
+of the public reservation page is that a guest books without an account. Like `messages`, the guest's
+own name and address travel with the row.
+
+The date and time are stored as a plain `date` and a plain time string, not as a converted UTC
+timestamp. A booking is for "6:30 PM on the 14th at this restaurant", a fixed local fact; converting
+it to UTC and back would only invite an off-by-a-timezone error, and the site pins the dining room to
+`America/Grenada` in `config/bookings.php`.
+
 ### 5.3 Relationships and rules
 
 | Relationship | Cardinality | Where enforced |
 | --- | --- | --- |
 | Category → MenuItem | one to many | `category_id` foreign key, `restrictOnDelete` |
 | User → Message | none (by design) | — |
+| User → Booking | none (by design) | — |
 | User.role | one value per account | Column default `member`, checked by `EnsureUserIsAdmin` |
 
 Indexes exist on `users.email` (unique), `categories.slug` (unique), `menu_items.category_id` (the
-foreign key) and the primary keys. The inbox orders by `created_at` on a table small enough that a
-further index would be noise; at volume it would be the next index added.
+foreign key), `bookings (booking_date, booking_time)` (the availability check counts the seats taken
+at exactly that pair of columns), `bookings.status` (the book filters on it) and the primary keys. The
+inbox orders by `created_at` on a table small enough that a further index would be noise; at volume
+it would be the next index added.
+
+**The one rule the database cannot enforce by itself** is "do not sell the same seat twice". A unique
+key cannot express it, because a dozen parties share a seating; the rule is "the seats booked for a
+slot must not exceed the room's capacity", which is arithmetic across rows. It is enforced in the
+booking service inside a transaction: the row lock for the date is taken with `lockForUpdate()`, the
+seats are counted under that lock, and the insert is refused if the party no longer fits. That is what
+the "a slot cannot be overbooked" test in § 6.2 exercises, and it is the reason the availability check
+runs twice — once to draw the page, once under the lock at the moment of writing.
 
 ### 5.4 Seed data
 
 `MenuSeeder` writes the four sections and sixteen dishes with their prices and photographs;
 `DemoUserSeeder` creates the two accounts; `MessageSeeder` writes three realistic enquiries, one of
-them unread, so the dashboard is not empty on a first visit.
+them unread, so the dashboard is not empty on a first visit. There is no booking seeder: a reservation
+is something a guest creates, so the reservation book starts empty and fills as people use the public
+page (the smoke test creates and removes one to prove the round trip).
 
 ```bash
 php artisan migrate:fresh --seed
@@ -520,7 +598,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **20 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **33 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -529,12 +607,13 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **20 passed, 80 assertions**.
+`php artisan test` → **33 passed, 128 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
 | SiteGate | guest is sent to the login page | `/`, `/menu`, `/contact` → `/login` |
-| SiteGate | the login page renders | both the Sign in and Create an account forms |
+| SiteGate | the login page renders | the page loads with its Sign in heading |
+| SiteGate | the login page carries the registration form | both the Sign in and Create an account forms appear on the one page |
 | SiteGate | the registration URL shows the shared screen | `/register` reuses the same page, no duplicate view |
 | SiteGate | a failed sign-in marks only the sign-in form | the create form is left clean |
 | SiteGate | a failed registration marks only the create form | the sign-in form is left clean |
@@ -556,6 +635,15 @@ Three layers, from cheapest to most realistic:
 | AdminDashboard | an invalid dish is refused | bad section, name, price and position all rejected |
 | AdminDashboard | an admin can edit a dish | new name, hidden, `EC$24` |
 | AdminDashboard | an admin can delete a dish | row gone |
+| Booking | the booking page is open without an account | `/book` → 200 for a guest, with no redirect to login |
+| Booking | a guest can reserve a table | the row is stored with status `pending` |
+| Booking | availability offers only times that can seat the party | a party bigger than the seats left is not offered that slot |
+| Booking | a slot cannot be overbooked | a second booking that would push a seating past capacity is refused |
+| Booking | cancelling a booking frees its seats | a cancelled row stops counting against its slot |
+| Booking | a time we do not serve is refused | a slot outside the opening windows is rejected |
+| Booking | required fields are validated | name, email, phone and party size are all required |
+| Booking | an admin can manage reservations | confirm and cancel write the status, delete removes the row |
+| Booking | a member cannot reach the reservation book | 403 on `/admin/bookings` |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -568,11 +656,16 @@ recorded in § 6.5.
 create-account form, a wrong password, signing in, all five pages, the menu contents, the contact form
 both as a plain POST and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create →
 appears on the public menu → edit to hidden → delete → gone), the member's 403, and the four static
-assets. It deletes the
-messages and the dish it creates, so the demo data is untouched — and it proves it: after deleting,
-it re-reads the inbox and passes only once the two messages it created are gone. The messages are
-found by their unique subject rather than their email, because a proxy in front of the site rewrites
-addresses in the HTML (the bug in § 6.5).
+assets. It also takes the reservation journey the way a real guest does, **before** signing in — the
+booking page loads without an account, the availability endpoint returns only times that can seat the
+party, a booking is stored, the owner confirms it in the reservation book, and the row is deleted
+again — which is what proves the one public page really is public.
+
+It deletes the messages, the dish and the reservation it creates, so the demo data is untouched — and
+it proves it: after deleting, it re-reads the inbox and the reservation book and passes only once the
+rows it created are gone. Its own messages are found by their unique subject rather than their email,
+because a proxy in front of the site rewrites addresses in the HTML (the bug in § 6.5); its own
+reservation is found by the unique name it was booked under.
 
 The same script takes a `BASE_URL`, which is how the hosted site is verified:
 
@@ -593,7 +686,10 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Lightbox | Open, next, previous, close, caption, focus returned to the thumbnail |
 | Inbox | Read/unread toggle, pagination, delete confirm — and the confirm dialog cancelling the submit |
 | Menu management | Create, edit, hide, delete; invalid price and section refused with messages under the fields |
-| Roles | Guest → login, member → 403, admin → everything |
+| Booking page | Open as a guest; changing the date or party size redraws the availability list; a full slot is absent; a closed day offers nothing; an out-of-window date is refused; server-drawn list checked with JavaScript off |
+| Overbooking | Two browsers on the same last table; the second submission is refused, the first is kept |
+| Reservation book | Upcoming / past / all tabs, confirm, cancel (the seats reappear on the public list), delete behind a confirm |
+| Roles | Guest → login (except `/book`), member → 403 on the dashboard, admin → everything |
 | Database | Every write confirmed in MariaDB with a `SELECT` after the action |
 
 ### 6.5 Bugs found and fixed
@@ -610,6 +706,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | The smoke test reported a clean inbox but left two messages behind on the hosted site | Behind the Cloudflare tunnel, Cloudflare's email obfuscation rewrote every address in the HTML to a `/cdn-cgi/l/email-protection` link, so the test's email search matched nothing and its cleanup deleted nothing — yet it passed | Match each run's unique subject line instead of its email, and re-read the inbox to prove the messages are gone before the check can pass |
 | The stale `ExampleTest` expected `/` to return 200 | The login gate now redirects `/` by design | Replaced with the three real suites |
 | The gallery pushed a 280px screen 7px wide | `.gallery-grid` used a fixed `minmax(260px, 1fr)` — a 260px tile in a 265px viewport | Clamped the three card grids to `min(…, 100%)` so a tile can shrink with the screen (PR #10) |
+| The extended smoke test kept reporting a deleted reservation as still present | Deleting in the dashboard redirects with a flash message that repeats the guest's name, and the next page load matched that flash text, not a lingering row | Consume the flash with a throwaway GET before re-reading the reservation book, then assert the row is genuinely gone |
 
 ### 6.6 Deployment
 
@@ -638,8 +735,8 @@ Steps taken:
 6. Verified the published site with the smoke test in § 6.3 and by hand (next section).
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
-container, where it migrated, seeded and passed the full 29-check smoke test (the suite has since grown
-to 30 — § 6.7). Because Aiven requires
+container, where it migrated, seeded and passed the full smoke test of the day (the suite has since
+grown to 37 checks — § 6.7). Because Aiven requires
 TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
 verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
 rather than rewriting config.
@@ -683,12 +780,13 @@ Run against the public URL with the smoke test from § 6.3:
 
 ```
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
-→ 30 checks, 0 failed
+→ 37 checks, 0 failed
 ```
 
 So the login gate, the shared sign-in / create-account screen, the five pages, the database-driven menu,
-both contact-form paths, the dashboard, the inbox, the full menu CRUD round-trip and the member's 403
-all behave identically on the public address — over HTTPS, from the same application code.
+both contact-form paths, the public reservation page and its availability endpoint, the dashboard, the
+inbox, the reservation book, the full menu CRUD round-trip and the member's 403 all behave identically
+on the public address — over HTTPS, from the same application code.
 
 During the tunnel phase, one run through the localhost.run fallback in a busy period reported 19
 failures: every failing check was an error response from the tunnel itself (throttling), not from the
@@ -697,9 +795,11 @@ rather than hidden because it is a property of that free tunnel, not of the site
 clearest argument for moving to a permanent host.
 
 The same journeys were walked by hand on the Render address: the redirect to login, signing in,
-each page, a message written and found in the inbox, a dish added and seen on the public menu, then
-deleted. The pages were opened in a real browser at desktop and phone widths with zero console
-errors, no horizontal overflow, and the stylesheet, jQuery and webfonts all loading over HTTPS.
+each page, a message written and found in the inbox, a dish added and seen on the public menu then
+deleted, and — without signing in — a table booked on the reservation page, confirmed in the
+reservation book, then cancelled so its seats returned to the public list. The pages were opened in a
+real browser at desktop and phone widths with zero console errors, no horizontal overflow, and the
+stylesheet, jQuery and webfonts all loading over HTTPS.
 
 ### 6.8 Version control
 
@@ -728,6 +828,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #17 | `feat/render-aiven-deploy` | `e90df92` | `render.yaml` Render Blueprint, Aiven's public CA committed at `docker/certs/aiven-ca.pem`, and an optional `MYSQL_ATTR_SSL_CA` in `config/database.php`, so the site runs on Render against a TLS-required Aiven MySQL |
 | #18 | `docs/render-aiven-live` | `6de04d3` | Retargeted the report and README at the Render + Aiven deployment, and moved the live-site links to the permanent address |
 | #19 | `feat/login-signup` | `af81b65` | Sign in and create an account on one page: the sign-up form joins the login view (register view deleted), errors are scoped per form, and the smoke suite grows to 30 checks |
+| #20 | `docs/pr19-hash` | `c3edb1e` | Recorded the PR #18 and #19 merge commits in this table |
+| #21 | `docs/verify-30` | `68eed7a` | Refreshed the live-verification section to the 30-check smoke run |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
@@ -781,6 +883,14 @@ move boring — the risky parts had already run once before the host saw them.
 **Money as a decimal** taught me why floats should not touch prices. The formatter bug was a
 two-character mistake with a visible, trust-damaging result on a restaurant menu.
 
+**"Do not overbook a table" has no single-row answer.** Every other rule in the project was a column,
+a foreign key or a validation rule — things a database or a form settles on its own. This one is
+arithmetic across every booking in a slot, so a signed-in check is not enough: two people can pass the
+check on the same last table a moment apart. The fix is a transaction that takes a row lock on the day,
+counts the seats under that lock, and only then inserts — so the availability check runs a second time
+at the instant of writing, not just when the page was drawn. Working that out is the part of the
+project I understand best now.
+
 ### 7.3 What I would do differently, and what comes next
 
 - **A custom domain.** The site has a stable Render URL now; pointing a domain at it would make the
@@ -788,8 +898,9 @@ two-character mistake with a visible, trust-damaging result on a restaurant menu
 - **Email delivery.** The inbox works, but the owner only notices a message when they open the
   dashboard. A queued notification (`Mail::queue`) would push it to them; the existing `jobs` table
   is already there.
-- **Reservations.** The contact form handles bookings as free text. A real reservation form would
-  need date and party-size fields, availability rules and a second table.
+- **Email confirmation for reservations.** A guest sees a thank-you and the owner sees the request,
+  but neither gets an automatic email. A queued notification would close that loop the same way it
+  would for the contact form.
 - **Editing the sections and hours.** The menu is editable; the four sections and the opening hours
   are not. The natural next step is a settings page for the owner.
 - **Photo uploads.** Photographs are chosen from a fixed list on purpose. A safe upload would mean
@@ -818,9 +929,12 @@ two-character mistake with a visible, trust-damaging result on a restaurant menu
 
 Nutmeg & Spice is a complete small-business website: five public pages behind a working login gate,
 a menu that lives in MySQL and is edited from a dashboard, a contact form whose messages are stored,
-read and answered, and a design that is responsive, accessible and specific to the restaurant rather
-than to a template. It is built on Laravel with the security the brief asks for — hashed passwords,
-bound queries, CSRF tokens, validation on every write, and two locks on the owner's tools — and it is
+read and answered, a public table-reservation page where a guest books against real availability —
+with the room's capacity enforced under a lock so a table cannot be oversold — and an owner's
+reservation book to confirm, cancel or delete from. The design is responsive, accessible and specific
+to the restaurant rather than to a template. It is built on Laravel with the security the brief asks
+for — hashed passwords, bound queries, CSRF tokens, validation on every write, and two locks on the
+owner's tools — and it is
 versioned phase by phase on feature branches merged through pull requests. The site is deployed and
 verified over HTTPS at the address at the top of this report, and every claim in this document can be
 checked against the repository, the test suites and the live site.

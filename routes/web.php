@@ -1,9 +1,11 @@
 <?php
 
+use App\Http\Controllers\Admin\BookingController as AdminBookingController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MenuItemController;
 use App\Http\Controllers\Admin\MessageController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
@@ -33,6 +35,22 @@ Route::middleware('guest')->group(function () {
 | prefetch can never end a session by accident.
 */
 Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+/*
+|--------------------------------------------------------------------------
+| Table reservations
+|--------------------------------------------------------------------------
+| The one part of the site a visitor can use without signing in. A guest
+| who wants a table should not have to make an account first, so these
+| routes deliberately sit outside the 'auth' group that wraps the rest of
+| the site. The availability check is throttled like the other endpoints
+| that answer a lot of small requests.
+*/
+Route::get('/book', [BookingController::class, 'create'])->name('book.create');
+Route::get('/book/availability', [BookingController::class, 'availability'])
+    ->middleware('throttle:30,1')->name('book.availability');
+Route::post('/book', [BookingController::class, 'store'])
+    ->middleware('throttle:10,1')->name('book.store');
 
 /*
 |--------------------------------------------------------------------------
@@ -67,6 +85,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::post('/messages/{message}/read', [MessageController::class, 'toggleRead'])->name('messages.read');
     Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
+
+    // Reservations.
+    Route::get('/bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
+    Route::delete('/bookings/{booking}', [AdminBookingController::class, 'destroy'])->name('bookings.destroy');
 
     // Menu management.
     Route::get('/menu', [MenuItemController::class, 'index'])->name('menu.index');

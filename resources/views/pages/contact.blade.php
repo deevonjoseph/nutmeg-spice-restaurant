@@ -6,8 +6,8 @@
         <p class="eyebrow">Contact</p>
         <h1 class="display-title">Send a message to the kitchen</h1>
         <p class="lead-text">
-            Table bookings, catering questions, or a note about an allergy —
-            everything sent here lands in our inbox.
+            Catering questions or a note about an allergy — everything sent here
+            lands in our inbox. Looking for a table? <a href="{{ route('book.create') }}">Book one online</a>.
         </p>
     </div>
 </section>

@@ -12,13 +12,15 @@ Built with Laravel 13 and MySQL for the Web Design final project (2026).
 | Guest diner (member) | `member@nutmegspice.test` | `123` |
 
 The site is behind a login gate, as the brief requires: every public page redirects to `/login`
-until you sign in, and only an `admin` account sees the dashboard.
+until you sign in, and only an `admin` account sees the dashboard. Table reservations are the one
+deliberate exception — a guest should not have to make an account to book a table — so `/book` is
+open to anyone.
 
 ---
 
 ## What the site does
 
-### Public pages (signed in)
+### Public pages (all signed in, except Book a table)
 
 | Page | What is on it |
 | --- | --- |
@@ -27,17 +29,20 @@ until you sign in, and only an `admin` account sees the dashboard.
 | **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, filtered by section with JavaScript, prices in EC$ |
 | **Gallery** `/gallery` | Six photographs in a grid with an accessible lightbox (keyboard, focus trap, Escape to close) |
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
+| **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table |
 | **Login / Register** | Sign in with your own account, or create one on the same page |
 
 ### Owner tools (admin only)
 
 | Page | What it does |
 | --- | --- |
-| **Dashboard** `/admin` | Dish count, visible dishes, unread messages, section count; the latest five messages; how many dishes are in each section |
+| **Dashboard** `/admin` | Dish, message and reservation counts, the latest five messages, the dishes in each section, and the next reservations |
 | **Inbox** `/admin/messages` | The contact form's messages, ten per page, unread flagged with a **New** badge, mark read/unread, delete behind a confirm dialog, reply by email |
+| **Reservations** `/admin/bookings` | The reservation book: upcoming, past or all, confirm a table, cancel it (which frees its seats), or delete it |
 | **Menu management** `/admin/menu` | Create, edit and delete dishes, set price, section, order, photograph and availability, with validation on every write |
 
-Changes made in the dashboard appear on the public menu immediately.
+Changes made in the dashboard appear on the public menu immediately, and a cancelled reservation
+returns its seats to the times the public booking page offers.
 
 ---
 
@@ -72,34 +77,41 @@ app/
     MenuController.php          the public menu, grouped by section
     ContactController.php       contact form: plain POST and Ajax/JSON
     PageController.php          about, gallery
+    BookingController.php       public reservation page, availability, store
     Admin/
-      DashboardController.php   stat tiles and the latest messages
+      DashboardController.php   stat tiles, the latest messages, next reservations
       MessageController.php     inbox, read/unread toggle, delete
+      BookingController.php     reservation book, confirm/cancel, delete
       MenuItemController.php    menu CRUD with validation
   Http/Middleware/
     EnsureUserIsAdmin.php       'admin' guard → 403 for members
-  Models/                       User, Category, MenuItem, Message
+  Models/                       User, Category, MenuItem, Message, Booking
+  Services/
+    BookingCalendar.php         the seating rules and live availability
   Providers/AppServiceProvider.php   unread-count view composer, paginator style
 
 database/
-  migrations/                   7 tables, each documented in a comment block
+  migrations/                   8 tables, each documented in a comment block
   seeders/                      MenuSeeder (16 dishes), DemoUserSeeder, MessageSeeder
-  factories/                    User, Category, MenuItem, Message
+  factories/                    User, Category, MenuItem, Message, Booking
+
+config/
+  bookings.php                  timezone, slot length, capacity, party size, opening windows
 
 public/
-  css/app.css                   1,434 lines, 21 numbered sections
-  js/app.js                     502 lines, 11 features
+  css/app.css                   1,603 lines, 22 numbered sections
+  js/app.js                     619 lines, 12 features
   images/                       25 photographs (see credits below)
 
 resources/views/
   layouts/app.blade.php         shell: skip link, nav, flash messages, footer
-  pages/                        home, about, menu, gallery, contact
+  pages/                        home, about, menu, gallery, contact, book
   auth/                         login (sign in and create account on one page)
-  admin/                        dashboard, partials/nav, messages/, menu/
+  admin/                        dashboard, partials/nav, messages/, bookings/, menu/
 
-routes/web.php                  21 routes in three groups: guest, auth, admin
+routes/web.php                  30 routes: guest, reservations (public), the gated pages, the admin dashboard
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  20 tests, 80 assertions
+tests/Feature/                  4 suites, 33 tests, 128 assertions
 ```
 
 ---
@@ -134,15 +146,15 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 20 feature tests, 80 assertions
+php artisan test                    # 33 feature tests, 128 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
 
-The smoke test creates a message and a dish, then removes them again and re-reads the inbox to prove
-the demo data is exactly as it found it. It matches its own messages by their unique subject, not by
-email — a proxy in front of the site can rewrite email addresses, and a search for them would
-silently find nothing.
+The smoke test creates a message, a dish and a reservation, then removes them again and re-reads the
+inbox and the reservation book to prove the demo data is exactly as it found it. It matches its own
+messages by their unique subject, not by email — a proxy in front of the site can rewrite email
+addresses, and a search for them would silently find nothing.
 
 ---
 
@@ -213,6 +225,7 @@ shows the same warning); after that it responds normally.
 - **Every form** carries a CSRF token; `PUT` and `DELETE` are sent with method spoofing (`_method`).
 - **Every route that writes** validates its input: `Rule::exists('categories','id')` for the section, `Rule::in()` for the photograph, numeric bounds for price and position, length bounds for text.
 - **Two locks on the dashboard**: `auth` sends guests to the login page, `admin` returns 403 to signed-in members. Both are covered by tests.
+- **The reservation page is the one public exception**, and it is documented as such: it reads only the open slots and writes a validated booking. Every field is checked, the party size is bounded, and the chosen slot is re-checked on submit inside a transaction with a row lock, so the last table cannot be sold twice.
 - **Session id is regenerated** on sign-in, so a pre-login session cannot be fixed by an attacker.
 - The menu photograph is chosen from a fixed list of files already in `public/images` — there is no upload path, so no user-supplied file can be written to the server.
 - Deleting a menu section that still has dishes fails loudly (`restrictOnDelete`) instead of orphaning them.

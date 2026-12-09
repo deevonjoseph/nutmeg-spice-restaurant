@@ -33,6 +33,12 @@
                 <strong class="admin-stat__value">{{ $categories->count() }}</strong>
                 <span class="admin-stat__hint">{{ $categories->pluck('name')->join(', ') }}</span>
             </article>
+
+            <article class="admin-stat {{ $stats['bookings_pending'] > 0 ? 'admin-stat--attention' : '' }}">
+                <span class="admin-stat__label">Reservations ahead</span>
+                <strong class="admin-stat__value">{{ $stats['bookings_soon'] }}</strong>
+                <span class="admin-stat__hint">{{ $stats['bookings_pending'] }} awaiting a reply</span>
+            </article>
         </div>
 
         <div class="row gy-4">
@@ -84,6 +90,31 @@
                 </section>
             </div>
         </div>
+
+        <section class="admin-panel mt-4" aria-labelledby="upcoming-bookings">
+            <header class="admin-panel__head">
+                <h2 id="upcoming-bookings">Next reservations</h2>
+                <a href="{{ route('admin.bookings.index') }}">Open the book</a>
+            </header>
+
+            @forelse ($upcomingBookings as $booking)
+                <article class="admin-message">
+                    <div>
+                        <p class="admin-message__meta">
+                            {{ $booking->booking_date->format('D j M') }}
+                            <span aria-hidden="true">·</span>
+                            {{ $booking->formattedTime() }}
+                            <span aria-hidden="true">·</span>
+                            {{ $booking->seatsLabel() }}
+                        </p>
+                        <h3 class="admin-message__subject">{{ $booking->name }}</h3>
+                    </div>
+                    <span class="pill {{ $booking->isConfirmed() ? 'pill--ok' : '' }}">{{ ucfirst($booking->status) }}</span>
+                </article>
+            @empty
+                <p class="admin-empty">No reservations coming up. Bookings from the public page will appear here.</p>
+            @endforelse
+        </section>
     </div>
 </section>
 @endsection
