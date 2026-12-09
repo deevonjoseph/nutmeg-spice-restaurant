@@ -724,6 +724,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #15 | `docs/railway-live` | `68908a5` | Rewrote the deployment section around the Railway container, moved every live-site link to the permanent URL, and added the deployment guide and variable table to the README |
 | #16 | `docs/pr15-hash` | `6f8229c` | Recorded the PR #15 merge commit in the version-control table |
 | #17 | `feat/render-aiven-deploy` | `e90df92` | `render.yaml` Render Blueprint, Aiven's public CA committed at `docker/certs/aiven-ca.pem`, and an optional `MYSQL_ATTR_SSL_CA` in `config/database.php`, so the site runs on Render against a TLS-required Aiven MySQL |
+| #18 | `docs/render-aiven-live` | `6de04d3` | Retargeted the report and README at the Render + Aiven deployment, and moved the live-site links to the permanent address |
+| #19 | `feat/login-signup` | `af81b65` | Sign in and create an account on one page: the sign-up form joins the login view (register view deleted), errors are scoped per form, and the smoke suite grows to 30 checks |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
