@@ -604,7 +604,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **35 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **36 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -613,7 +613,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **35 passed, 151 assertions**.
+`php artisan test` → **36 passed, 154 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -645,6 +645,7 @@ Three layers, from cheapest to most realistic:
 | Booking | the booking page is open without an account | `/book` → 200 for a guest, with no redirect to login |
 | Booking | a guest can reserve a table | the row is stored with status `pending` |
 | Booking | the Ajax booking answers with the confirmation details | 201 carrying the sentence and the reserved name, seats, time, date and party size for the card |
+| Booking | the booking form posts the party size with the slot | the posted form carries the hidden party size beside the date, so a real browser cannot be refused as "party size is required" |
 | Booking | availability offers only times that can seat the party | a party bigger than the seats left is not offered that slot |
 | Booking | a slot cannot be overbooked | a second booking that would push a seating past capacity is refused |
 | Booking | cancelling a booking frees its seats | a cancelled row stops counting against its slot |
@@ -847,6 +848,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #23 | `docs/booking-hash` | `4c723b2` | Recorded the PR #22 merge commit in the version-control table |
 | #24 | `fix/throttle-scopes` | `4f8305f` | Gave each throttled route its own counter, so booking and availability traffic can no longer spend the sign-in allowance (§ 6.5) |
 | #25 | `feat/booking-popup` | `44d399b` | Booking confirmation card: the form is posted over Ajax, the store action answers with the reserved details, and a modal confirms the table without a reload — the plain-POST flash alert is kept for scripting off |
+| #26 | `docs/booking-popup-hash` | `965b15c` | Recorded the PR #25 merge commit in the version-control table |
+| #27 | `fix/booking-party-size` | `0a106c1` | Carried the party size into the posted booking form, so a real reservation is no longer refused as "party size is required", and remembered the chosen slot across an availability redraw |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and

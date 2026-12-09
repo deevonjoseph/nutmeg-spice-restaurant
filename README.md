@@ -111,7 +111,7 @@ resources/views/
 
 routes/web.php                  30 routes: guest, reservations (public), the gated pages, the admin dashboard
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  4 suites, 35 tests, 151 assertions
+tests/Feature/                  4 suites, 36 tests, 154 assertions
 ```
 
 ---
@@ -146,7 +146,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 35 feature tests, 151 assertions
+php artisan test                    # 36 feature tests, 154 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
