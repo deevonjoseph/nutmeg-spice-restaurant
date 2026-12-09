@@ -17,6 +17,7 @@
 |   9. Gallery lightbox
 |  10. Contact form over Ajax (jQuery)
 |  11. Confirm before deleting
+|  12. Booking availability
 */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -30,6 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
     initLightbox();
     initContactForm();
     initConfirmations();
+    initBooking();
 });
 
 /* 1. Tooltips ------------------------------------------------------------
@@ -502,5 +504,116 @@ function initConfirmations() {
         if (!window.confirm(form.getAttribute('data-confirm'))) {
             event.preventDefault();
         }
+    });
+}
+
+/* 12. Booking availability ------------------------------------------------
+   The date and party size are a separate little form that asks the server
+   which seating times can still take that party. Every answer is fetched
+   from /book/availability, which counts the seats already booked, so the
+   list on screen is the room as it actually is. With scripting off, the
+   same form reloads the page and the server draws the list instead. */
+
+function initBooking() {
+    var controls = document.querySelector('[data-booking-controls]');
+
+    if (!controls) {
+        return;
+    }
+
+    var form = document.querySelector('[data-booking-form]');
+
+    if (!form) {
+        return;
+    }
+
+    var dateInput = controls.querySelector('[name="booking_date"]');
+    var partyInput = controls.querySelector('[name="party_size"]');
+    var hiddenDate = form.querySelector('[data-booking-date]');
+    var list = form.querySelector('[data-booking-slot-list]');
+    var status = form.querySelector('[data-booking-status]');
+    var endpoint = controls.getAttribute('data-availability-url');
+
+    if (!dateInput || !partyInput || !list || !endpoint) {
+        return;
+    }
+
+    var refresh = function () {
+        // Keep the hidden date the form posts in step with the picker, so the
+        // booking is checked against the day the guest is looking at.
+        if (hiddenDate) {
+            hiddenDate.value = dateInput.value;
+        }
+
+        status.textContent = 'Checking which tables are free…';
+        list.setAttribute('aria-busy', 'true');
+
+        var params = 'booking_date=' + encodeURIComponent(dateInput.value)
+            + '&party_size=' + encodeURIComponent(partyInput.value);
+
+        window.fetch(endpoint + '?' + params, {
+            headers: { Accept: 'application/json' },
+            credentials: 'same-origin',
+        })
+            .then(function (response) {
+                return response.json();
+            })
+            .then(function (data) {
+                renderSlots(list, data.slots || []);
+                status.textContent = data.message || '';
+            })
+            .catch(function () {
+                status.textContent = 'We could not refresh the times just now. Submit the form to check again.';
+            })
+            .finally(function () {
+                list.removeAttribute('aria-busy');
+            });
+    };
+
+    // With scripting on the picker never navigates; it just refreshes the list.
+    controls.addEventListener('submit', function (event) {
+        event.preventDefault();
+        refresh();
+    });
+
+    dateInput.addEventListener('change', refresh);
+    partyInput.addEventListener('change', refresh);
+}
+
+function renderSlots(list, slots) {
+    while (list.firstChild) {
+        list.removeChild(list.firstChild);
+    }
+
+    if (!slots.length) {
+        var empty = document.createElement('p');
+        empty.className = 'booking-empty';
+        empty.textContent = 'No tables are free for that party on that day. Try another date, or a smaller party.';
+        list.appendChild(empty);
+        return;
+    }
+
+    slots.forEach(function (slot) {
+        var label = document.createElement('label');
+        label.className = 'slot-chip';
+
+        var input = document.createElement('input');
+        input.type = 'radio';
+        input.name = 'booking_time';
+        input.value = slot.time;
+        input.required = true;
+
+        var time = document.createElement('span');
+        time.className = 'slot-chip__time';
+        time.textContent = slot.label;
+
+        var seats = document.createElement('span');
+        seats.className = 'slot-chip__seats';
+        seats.textContent = slot.seats_left + ' left';
+
+        label.appendChild(input);
+        label.appendChild(time);
+        label.appendChild(seats);
+        list.appendChild(label);
     });
 }

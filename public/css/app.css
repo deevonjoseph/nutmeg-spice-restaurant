@@ -28,6 +28,7 @@
 |  19. Reveal on scroll
 |  20. Responsive rules for the page components
 |  21. Dashboard
+|  22. Booking
 */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -1454,4 +1455,149 @@ img {
     .admin-message__actions {
         flex-direction: row;
     }
+}
+
+/* 22. Booking ------------------------------------------------------------ */
+
+/* Step one: the date and party picker. */
+.booking-controls {
+    margin-bottom: 0.25rem;
+}
+
+.booking-divider {
+    margin: 2rem 0 1.75rem;
+    border-color: var(--line);
+    opacity: 1;
+}
+
+.booking-slots {
+    padding: 0;
+    margin: 0;
+    border: 0;
+}
+
+.booking-slots > .form-label {
+    display: block;
+    padding: 0;
+    margin-bottom: 0.75rem;
+}
+
+/* The offered seating times, as a grid of chooseable chips. The whole chip
+   is the label, so the touch target is large and the radio is keyboard- and
+   screen-reader-friendly underneath. */
+.slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.6rem;
+}
+
+.slot-grid[aria-busy="true"] {
+    opacity: 0.55;
+}
+
+.booking-empty {
+    grid-column: 1 / -1;
+    margin: 0;
+    padding: 1rem;
+    background: var(--cream);
+    border: 1px dashed var(--line);
+    border-radius: var(--radius);
+    color: var(--ink-soft);
+    font-size: 0.94rem;
+}
+
+.slot-chip {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.15rem;
+    padding: 0.7rem 0.5rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.slot-chip:hover {
+    border-color: var(--spice);
+}
+
+/* The real control fills the chip but is invisible; the chip shows its state. */
+.slot-chip input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.slot-chip__time {
+    font-weight: 600;
+}
+
+.slot-chip__seats {
+    font-size: 0.75rem;
+    color: var(--ink-soft);
+}
+
+.slot-chip input:checked ~ .slot-chip__time {
+    color: var(--spice);
+}
+
+.slot-chip:has(input:checked) {
+    border-color: var(--spice);
+    background: #fff6ec;
+    box-shadow: inset 0 0 0 1px var(--spice);
+}
+
+.slot-chip:focus-within {
+    outline: 3px solid rgba(180, 68, 28, 0.45);
+    outline-offset: 2px;
+}
+
+/* Reservation admin: the upcoming / past / all filter and the row buttons. */
+.admin-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0 0 1.25rem;
+}
+
+.admin-filters__link {
+    padding: 0.35rem 0.9rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.admin-filters__link:hover {
+    border-color: var(--spice);
+    color: var(--spice);
+}
+
+.admin-filters__link.is-active {
+    background: var(--spice);
+    border-color: var(--spice);
+    color: #fff;
+}
+
+.admin-row-actions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-end;
+}
+
+.pill--muted {
+    background: #ece4d5;
+    color: var(--ink-soft);
 }

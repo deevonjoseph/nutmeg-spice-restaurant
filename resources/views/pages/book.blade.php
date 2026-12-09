@@ -1,0 +1,190 @@
+@extends('layouts.app', ['title' => 'Book a table'])
+
+@section('content')
+<section class="page-head">
+    <div class="container" data-reveal>
+        <p class="eyebrow">Reservations</p>
+        <h1 class="display-title">Book a table</h1>
+        <p class="lead-text">
+            Pick a date and tell us how many are coming. We only offer the times
+            that can actually seat your party, so what you see is what is free.
+        </p>
+    </div>
+</section>
+
+<section class="section section--tight-top">
+    <div class="container">
+        <div class="row gy-5">
+            <div class="col-12 col-lg-7" data-reveal>
+                <div class="card form-card">
+                    <div class="card-body p-4 p-sm-5">
+                        <h2 class="section-heading">When are you coming?</h2>
+
+                        {{-- Step one: the date and the party size. Changing
+                             either one asks the server which times are still
+                             free. With JavaScript off this form simply
+                             re-loads the page with the new choices. --}}
+                        <form method="GET" action="{{ route('book.create') }}"
+                              class="booking-controls"
+                              data-booking-controls
+                              data-availability-url="{{ route('book.availability') }}">
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="booking_date">Date</label>
+                                    <input type="date" name="booking_date" id="booking_date"
+                                           class="form-control"
+                                           value="{{ $date }}"
+                                           min="{{ $minDate }}" max="{{ $maxDate }}" required>
+                                </div>
+
+                                <div class="col-12 col-sm-4">
+                                    <label class="form-label" for="party_size">Guests</label>
+                                    <select name="party_size" id="party_size" class="form-select">
+                                        @for ($size = $minParty; $size <= $maxParty; $size++)
+                                            <option value="{{ $size }}" @selected($size === $partySize)>
+                                                {{ $size }} {{ \Illuminate\Support\Str::plural('guest', $size) }}
+                                            </option>
+                                        @endfor
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-sm-2">
+                                    <button type="submit" class="btn btn-outline-dark w-100"
+                                            data-booking-check>Check times</button>
+                                </div>
+                            </div>
+
+                            <p class="form-text mt-2">
+                                We take bookings up to {{ \Illuminate\Support\Carbon::parse($maxDate)->format('j M Y') }}.
+                                Larger parties are welcome — <a href="{{ route('contact') }}">write to us</a>.
+                            </p>
+                        </form>
+
+                        <hr class="booking-divider">
+
+                        {{-- Step two: choose a time and leave your details. --}}
+                        <form method="POST" action="{{ route('book.store') }}"
+                              novalidate data-validate data-booking-form>
+                            @csrf
+
+                            <input type="hidden" name="booking_date" value="{{ $date }}" data-booking-date>
+
+                            <fieldset class="booking-slots">
+                                <legend class="form-label">Choose a time</legend>
+
+                                <div class="slot-grid" data-booking-slot-list aria-live="polite">
+                                    @forelse ($slots as $slot)
+                                        <label class="slot-chip">
+                                            <input type="radio" name="booking_time" value="{{ $slot['time'] }}"
+                                                   @checked($selectedTime === $slot['time']) required>
+                                            <span class="slot-chip__time">{{ $slot['label'] }}</span>
+                                            <span class="slot-chip__seats">{{ $slot['seats_left'] }} left</span>
+                                        </label>
+                                    @empty
+                                        <p class="booking-empty">
+                                            No tables are free for that party on that day.
+                                            Try another date, or a smaller party.
+                                        </p>
+                                    @endforelse
+                                </div>
+
+                                <p class="form-text" data-booking-status role="status"></p>
+                                @error('booking_time')
+                                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                                @enderror
+                            </fieldset>
+
+                            <div class="row g-3 mt-1">
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="name">Your name</label>
+                                    <input type="text" name="name" id="name" value="{{ old('name', $name) }}"
+                                           class="form-control @error('name') is-invalid @enderror"
+                                           autocomplete="name" required minlength="2" maxlength="80">
+                                    @error('name')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="email">Email address</label>
+                                    <input type="email" name="email" id="email" value="{{ old('email', $email) }}"
+                                           class="form-control @error('email') is-invalid @enderror"
+                                           autocomplete="email" required maxlength="255">
+                                    @error('email')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="phone">Phone</label>
+                                    <input type="tel" name="phone" id="phone" value="{{ old('phone') }}"
+                                           class="form-control @error('phone') is-invalid @enderror"
+                                           autocomplete="tel" required minlength="7" maxlength="40"
+                                           placeholder="+1 (473) 440-1234">
+                                    @error('phone')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="col-12 col-sm-6">
+                                    <label class="form-label" for="notes">Anything we should know?
+                                        <span class="form-text">(optional)</span>
+                                    </label>
+                                    <input type="text" name="notes" id="notes" value="{{ old('notes') }}"
+                                           class="form-control @error('notes') is-invalid @enderror"
+                                           maxlength="500" placeholder="Birthday, high chair, allergies…">
+                                    @error('notes')
+                                        <div class="invalid-feedback">{{ $message }}</div>
+                                    @enderror
+                                </div>
+
+                                <div class="col-12">
+                                    <button type="submit" class="btn btn-spice btn-lg">Request this table</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-5" data-reveal>
+                <aside class="info-panel">
+                    <h2 class="section-heading">How it works</h2>
+
+                    <p class="body-text">
+                        We seat by the clock: each time below can hold up to
+                        {{ $capacity }} guests across the room. When the seats at
+                        a time are taken, that time disappears from the list, so a
+                        table is never offered twice.
+                    </p>
+
+                    <h3 class="info-panel__subhead">Seating times</h3>
+                    <table class="hours-table">
+                        <tbody>
+                            @foreach ($week as $day)
+                                <tr>
+                                    <th scope="row">{{ $day['day'] }}</th>
+                                    <td>{{ $day['hours'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+
+                    <h3 class="info-panel__subhead">Good to know</h3>
+                    <p class="body-text">
+                        Your request is held as <strong>pending</strong> until the
+                        kitchen confirms it by email. Need to change something?
+                        Reply to that email or
+                        <a href="{{ route('contact') }}">send us a note</a>.
+                    </p>
+
+                    <address class="info-panel__block mt-3">
+                        <a href="tel:+14734401234">+1 (473) 440-1234</a><br>
+                        <a href="mailto:kitchen@nutmegspice.gd">kitchen@nutmegspice.gd</a>
+                    </address>
+                </aside>
+            </div>
+        </div>
+    </div>
+</section>
+@endsection

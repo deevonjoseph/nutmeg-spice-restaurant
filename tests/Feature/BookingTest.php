@@ -1,0 +1,215 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Booking;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Table reservations: the one public form, its availability rules, the guard
+ * against double-booking, and the admin book that manages it.
+ */
+class BookingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * A predictable dining room: one window of two half-hour seatings every
+     * day, ten seats at a time, so capacity and slot maths are easy to state.
+     */
+    private function room(): void
+    {
+        config()->set('bookings.timezone', 'America/Grenada');
+        config()->set('bookings.services', array_fill(0, 7, [['18:00', '19:00']]));
+        config()->set('bookings.slot_minutes', 30);
+        config()->set('bookings.capacity', 10);
+        config()->set('bookings.min_party', 1);
+        config()->set('bookings.max_party', 12);
+        config()->set('bookings.min_lead_days', 0);
+        config()->set('bookings.max_lead_days', 60);
+    }
+
+    private function tomorrow(): string
+    {
+        return CarbonImmutable::now('America/Grenada')->addDay()->toDateString();
+    }
+
+    /**
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    private function payload(array $overrides = []): array
+    {
+        return array_merge([
+            'name' => 'Karen Felix',
+            'email' => 'karen@example.com',
+            'phone' => '+1 (473) 440-1234',
+            'booking_date' => $this->tomorrow(),
+            'booking_time' => '18:00',
+            'party_size' => 2,
+            'notes' => null,
+        ], $overrides);
+    }
+
+    private function admin(): User
+    {
+        return User::factory()->create(['role' => User::ROLE_ADMIN]);
+    }
+
+    private function member(): User
+    {
+        return User::factory()->create(['role' => User::ROLE_MEMBER]);
+    }
+
+    public function test_the_booking_page_is_open_without_an_account(): void
+    {
+        $this->room();
+
+        // The rest of the site still sits behind the login gate...
+        $this->get('/')->assertRedirect('/login');
+
+        // ...but reservations are deliberately the exception.
+        $this->get('/book')
+            ->assertOk()
+            ->assertSee('Book a table');
+    }
+
+    public function test_a_guest_can_reserve_a_table(): void
+    {
+        $this->room();
+        $date = $this->tomorrow();
+
+        $this->post('/book', $this->payload(['booking_date' => $date, 'party_size' => 4]))
+            ->assertRedirect()
+            ->assertSessionHas('status');
+
+        $booking = Booking::firstWhere('email', 'karen@example.com');
+
+        $this->assertNotNull($booking);
+        $this->assertSame($date, $booking->booking_date->toDateString());
+        $this->assertSame('18:00', $booking->booking_time);
+        $this->assertSame(4, $booking->party_size);
+        $this->assertSame(Booking::STATUS_PENDING, $booking->status);
+    }
+
+    public function test_availability_offers_only_times_that_can_seat_the_party(): void
+    {
+        $this->room();
+        $date = $this->tomorrow();
+
+        Booking::factory()->create([
+            'booking_date' => $date,
+            'booking_time' => '18:00',
+            'party_size' => 8,
+            'status' => Booking::STATUS_CONFIRMED,
+        ]);
+
+        // Two seats remain at 18:00, so a party of four cannot be seated
+        // there; 18:30 is untouched and can still take all ten.
+        $this->getJson('/book/availability?booking_date='.$date.'&party_size=4')
+            ->assertOk()
+            ->assertJsonCount(1, 'slots')
+            ->assertJsonPath('slots.0.time', '18:30');
+    }
+
+    public function test_a_slot_cannot_be_overbooked(): void
+    {
+        $this->room();
+        $date = $this->tomorrow();
+
+        Booking::factory()->create([
+            'booking_date' => $date,
+            'booking_time' => '18:00',
+            'party_size' => 8,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->post('/book', $this->payload([
+            'booking_date' => $date,
+            'booking_time' => '18:00',
+            'party_size' => 4,
+        ]))->assertSessionHasErrors('booking_time');
+
+        // The last table was not sold twice.
+        $this->assertDatabaseCount('bookings', 1);
+    }
+
+    public function test_cancelling_a_booking_frees_its_seats(): void
+    {
+        $this->room();
+        $date = $this->tomorrow();
+
+        $booking = Booking::factory()->create([
+            'booking_date' => $date,
+            'booking_time' => '18:00',
+            'party_size' => 10,
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        // The room is full at 18:00, so only 18:30 is offered.
+        $this->getJson('/book/availability?booking_date='.$date.'&party_size=10')
+            ->assertJsonCount(1, 'slots');
+
+        $booking->update(['status' => Booking::STATUS_CANCELLED]);
+
+        // Cancelling releases the seats: both times are free again.
+        $this->getJson('/book/availability?booking_date='.$date.'&party_size=10')
+            ->assertJsonCount(2, 'slots');
+    }
+
+    public function test_a_time_we_do_not_serve_is_refused(): void
+    {
+        $this->room();
+
+        $this->post('/book', $this->payload(['booking_time' => '23:00']))
+            ->assertSessionHasErrors('booking_time');
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_required_fields_are_validated(): void
+    {
+        $this->room();
+
+        $this->post('/book', [])
+            ->assertSessionHasErrors(['name', 'email', 'phone', 'booking_date', 'booking_time', 'party_size']);
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_an_admin_can_manage_reservations(): void
+    {
+        $booking = Booking::factory()->create([
+            'name' => 'Dwayne Charles',
+            'status' => Booking::STATUS_PENDING,
+        ]);
+
+        $this->actingAs($this->admin())
+            ->get('/admin/bookings')
+            ->assertOk()
+            ->assertSee('The reservation book')
+            ->assertSee('Dwayne Charles');
+
+        $this->actingAs($this->admin())
+            ->post('/admin/bookings/'.$booking->id.'/status', ['status' => Booking::STATUS_CONFIRMED])
+            ->assertRedirect();
+
+        $this->assertSame(Booking::STATUS_CONFIRMED, $booking->fresh()->status);
+
+        $this->actingAs($this->admin())
+            ->delete('/admin/bookings/'.$booking->id)
+            ->assertRedirect();
+
+        $this->assertDatabaseCount('bookings', 0);
+    }
+
+    public function test_a_member_cannot_reach_the_reservation_book(): void
+    {
+        $this->actingAs($this->member())
+            ->get('/admin/bookings')
+            ->assertForbidden();
+    }
+}

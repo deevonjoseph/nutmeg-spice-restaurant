@@ -14,6 +14,12 @@
         @endif
     </a>
 
+    <a class="admin-nav__link {{ request()->routeIs('admin.bookings.*') ? 'is-active' : '' }}"
+       href="{{ route('admin.bookings.index') }}"
+       @if (request()->routeIs('admin.bookings.*')) aria-current="page" @endif>
+        Reservations
+    </a>
+
     <a class="admin-nav__link {{ request()->routeIs('admin.menu.*') ? 'is-active' : '' }}"
        href="{{ route('admin.menu.index') }}"
        @if (request()->routeIs('admin.menu.*')) aria-current="page" @endif>

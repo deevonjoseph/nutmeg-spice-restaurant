@@ -7,10 +7,11 @@
  *     node scripts/smoke-test.mjs                                  # Apache locally
  *     BASE_URL=https://example.trycloudflare.com node scripts/smoke-test.mjs
  *
- * No dependencies: Node 18+ has fetch. It exercises the login gate, every
- * page, both contact-form paths (plain and Ajax), the dashboard, the inbox
- * and the menu CRUD round-trip, then leaves the demo data exactly as it was
- * (everything it creates is deleted again).
+ * No dependencies: Node 18+ has fetch. It exercises the login gate, the public
+ * reservation page (the one page a guest may use without an account), every
+ * gated page, both contact-form paths (plain and Ajax), the dashboard, the
+ * inbox, the reservation book and the menu CRUD round-trip, then leaves the
+ * demo data exactly as it was (everything it creates is deleted again).
  *
  * Exit code 0 when every check passes, 1 otherwise.
  */
@@ -115,7 +116,45 @@ check('login page also offers account creation',
 r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN, password: 'wrong' } });
 check('wrong password is refused', r.status === 302 && r.location?.includes('/login'), `status ${r.status}`);
 
-// 2. Every page loads once signed in
+// 2. Reservations, the one page a guest may use without an account
+r = await call('GET', '/book');
+check('a guest can open the booking page', r.status === 200 && r.text.includes('Book a table'),
+  `status ${r.status}`);
+const bookToken = token(r.text);
+
+// Find an open day in the next week by asking the same availability endpoint
+// the page's JavaScript calls. A closed day (Sunday) simply answers with no
+// times, so the walk moves on until one has them.
+let bookingDate = null;
+let bookingSlots = null;
+for (let day = 2; day <= 9 && !bookingDate; day++) {
+  const candidate = new Date(Date.now() + day * 86400000).toISOString().slice(0, 10);
+  r = await call('GET', `/book/availability?booking_date=${candidate}&party_size=2`);
+  let data = null;
+  try { data = JSON.parse(r.text); } catch {}
+  if (data?.slots?.length) {
+    bookingDate = candidate;
+    bookingSlots = data.slots;
+  }
+}
+check('availability offers only open times',
+  r.status === 200 && !!bookingDate && bookingSlots.every((slot) => typeof slot.seats_left === 'number' && slot.seats_left >= 2),
+  bookingDate ? `${bookingSlots.length} times on ${bookingDate}` : 'no open day found');
+
+// The booking this run creates is found for cleanup by its unique name. Like
+// the inbox, the reservation book is read by a marker the tunnel cannot
+// rewrite, so a proxy that obfuscates the guest's email does not hide the row.
+const bookingName = `Smoke Booking ${stamp}`;
+r = await call('POST', '/book', {
+  body: {
+    _token: bookToken, name: bookingName, email: `smoke-booking-${stamp}@example.com`,
+    phone: '+1 (473) 440-0000', booking_date: bookingDate, booking_time: bookingSlots?.[0]?.time,
+    party_size: '2', notes: 'Created by the automated smoke test.',
+  },
+});
+check('a guest can request a table', r.status === 302, `status ${r.status}`);
+
+// 3. Every page loads once signed in
 r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN } });
 check('admin signs in', r.status === 302, `status ${r.status}`);
 
@@ -128,7 +167,7 @@ r = await call('GET', '/menu');
 check('menu is read from the database',
   ['Oil Down', 'Chicken Roti', 'Nutmeg Ice Cream', 'EC$'].every((s) => r.text.includes(s)));
 
-// 3. The contact form stores both a plain and an Ajax message
+// 4. The contact form stores both a plain and an Ajax message
 r = await call('GET', '/contact');
 r = await call('POST', '/contact', {
   body: {
@@ -152,7 +191,7 @@ try { json = JSON.parse(r.text); } catch {}
 check('ajax contact answers with json', r.status === 200 && /Thank you/.test(json?.status ?? ''),
   `status ${r.status}`);
 
-// 4. The dashboard and its two sections
+// 5. The dashboard and its two sections
 r = await call('GET', '/admin');
 check('dashboard loads', r.status === 200 && r.text.includes('The kitchen at a glance'), `status ${r.status}`);
 
@@ -201,7 +240,37 @@ for (let round = 1; round <= 4 && !cleaned; round++) {
 
 check('test messages are cleaned up', cleaned, `created 2, saw ${seen}`);
 
-// 5. Menu CRUD round-trip, cleaned up afterwards
+// The reservation the guest made in step 2 is sitting in the owner's book.
+// Read across a few pages so a busy book cannot hide the row, then delete it
+// and confirm it is gone — the demo book is left as it was found.
+r = await call('GET', `/admin/bookings?view=all&probe=${stamp}`);
+check('reservation book loads', r.status === 200 && r.text.includes('The reservation book'), `status ${r.status}`);
+check('the guest booking appears in the book', r.text.includes(bookingName));
+
+let bookingId = null;
+for (let pageNo = 1; pageNo <= 3 && !bookingId; pageNo++) {
+  const page = await call('GET', `/admin/bookings?view=all&probe=${stamp}-${pageNo}`);
+  const start = page.text.indexOf(bookingName);
+  if (start >= 0) {
+    bookingId = /\/admin\/bookings\/(\d+)\/status/.exec(page.text.slice(start))?.[1];
+    r = page;
+  }
+}
+check('the booking has a management action', !!bookingId);
+
+if (bookingId) {
+  await call('POST', `/admin/bookings/${bookingId}`, { body: { _token: token(r.text), _method: 'DELETE' } });
+}
+
+// The delete leaves a confirmation flash carrying the guest's name, and the
+// next GET renders it. Read once to spend the flash, then read again to check
+// the row is really gone rather than the flash wording it back in.
+await call('GET', `/admin/bookings?view=all&consume=${stamp}`);
+
+r = await call('GET', `/admin/bookings?view=all&probe=${stamp}-verify`);
+check('the test booking is cleaned up', !r.text.includes(bookingName));
+
+// 6. Menu CRUD round-trip, cleaned up afterwards
 const dishName = `Smoke Dish ${stamp}`;
 r = await call('GET', '/admin/menu/create');
 r = await call('POST', '/admin/menu', {
@@ -245,7 +314,7 @@ check('dish is deleted', r.status === 302, `status ${r.status}`);
 r = await call('GET', '/menu');
 check('deleted dish is gone from the public menu', !r.text.includes(dishHeading));
 
-// 6. Role checks
+// 7. Role checks
 await signOut();
 r = await signIn(MEMBER);
 check('member signs in', r.status === 302, `status ${r.status}`);
@@ -254,7 +323,7 @@ check('member is refused the dashboard', r.status === 403, `status ${r.status}`)
 
 await signOut();
 
-// 7. Static assets
+// 8. Static assets
 for (const asset of ['/css/app.css', '/js/app.js', '/images/hero.jpg', '/images/favicon.svg']) {
   r = await call('GET', asset);
   check(`asset ${asset}`, r.status === 200, `status ${r.status}`);
