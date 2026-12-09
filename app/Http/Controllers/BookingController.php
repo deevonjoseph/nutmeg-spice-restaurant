@@ -150,7 +150,8 @@ class BookingController extends Controller
 
         $summary = 'Thank you, '.$booking->name.'. '.$booking->seatsLabel()
             .' is requested for '.$booking->formattedTime().' on '
-            .$booking->booking_date->format('D j M').'. We will confirm it by email.';
+            .$booking->booking_date->format('D j M').'. Your booking code is '
+            .$booking->referenceLabel().' — show it when you arrive.';
 
         // The booking form is answered in the background when scripting is on,
         // so the guest sees the confirmation card without the page moving. The
@@ -159,6 +160,8 @@ class BookingController extends Controller
             return response()->json([
                 'status' => $summary,
                 'booking' => [
+                    'reference' => $booking->reference,
+                    'reference_label' => $booking->referenceLabel(),
                     'name' => $booking->name,
                     'seats' => $booking->seatsLabel(),
                     'time' => $booking->formattedTime(),

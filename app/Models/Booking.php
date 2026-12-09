@@ -16,7 +16,7 @@ use Illuminate\Database\Eloquent\Model;
  * booking is never deleted automatically: the owner can still see that a
  * table was once asked for, and cancelling releases the seats for that slot.
  */
-#[Fillable(['name', 'email', 'phone', 'booking_date', 'booking_time', 'party_size', 'notes', 'status'])]
+#[Fillable(['reference', 'name', 'email', 'phone', 'booking_date', 'booking_time', 'party_size', 'notes', 'status'])]
 class Booking extends Model
 {
     /** @use HasFactory<BookingFactory> */
@@ -27,6 +27,35 @@ class Booking extends Model
     public const STATUS_CONFIRMED = 'confirmed';
 
     public const STATUS_CANCELLED = 'cancelled';
+
+    /**
+     * Give every new booking its six-digit reference before it is written.
+     *
+     * The code is the guest's id at the door and the key the staff board
+     * searches on. It is generated here rather than in the controller so a
+     * booking made by a seeder, a factory or a future admin screen is never
+     * left without one.
+     */
+    protected static function booted(): void
+    {
+        static::creating(function (Booking $booking): void {
+            if (blank($booking->reference)) {
+                $booking->reference = static::freshReference();
+            }
+        });
+    }
+
+    /**
+     * A code no other booking is using.
+     */
+    public static function freshReference(): string
+    {
+        do {
+            $code = (string) random_int(100000, 999999);
+        } while (static::query()->where('reference', $code)->exists());
+
+        return $code;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -73,6 +102,14 @@ class Booking extends Model
     public function formattedTime(): string
     {
         return CarbonImmutable::parse('1970-01-01 '.$this->booking_time)->format('g:i A');
+    }
+
+    /**
+     * The reference grouped for reading aloud: "482 913" rather than "482913".
+     */
+    public function referenceLabel(): string
+    {
+        return trim(chunk_split((string) $this->reference, 3, ' '));
     }
 
     /**
