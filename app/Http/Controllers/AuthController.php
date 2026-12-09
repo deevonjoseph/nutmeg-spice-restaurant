@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,9 +41,11 @@ class AuthController extends Controller
         $remember = $request->boolean('remember');
 
         if (! Auth::attempt($credentials, $remember)) {
+            // Keep the marker that tells the shared page which form failed, so
+            // the error appears under Sign in and never under Create account.
             return back()
                 ->withErrors(['email' => 'That email and password do not match an account.'])
-                ->onlyInput('email');
+                ->withInput(['_form' => 'login', 'email' => $credentials['email']]);
         }
 
         $request->session()->regenerate();
@@ -54,10 +57,15 @@ class AuthController extends Controller
 
     /**
      * Show the registration page.
+     *
+     * Signing in and signing up share one page: the login view carries both
+     * forms, so a visitor can use their own email and password without
+     * hunting for a separate screen. This route still exists so the navbar
+     * link and the documented URL keep working.
      */
     public function createRegistration(): View
     {
-        return view('auth.register');
+        return view('auth.login');
     }
 
     /**
@@ -78,11 +86,11 @@ class AuthController extends Controller
             'email.unique' => 'An account already exists for that address.',
         ]);
 
-        $user = \App\Models\User::create([
+        $user = User::create([
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
-            'role' => \App\Models\User::ROLE_MEMBER,
+            'role' => User::ROLE_MEMBER,
         ]);
 
         Auth::login($user);

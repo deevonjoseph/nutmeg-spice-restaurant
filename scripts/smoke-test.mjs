@@ -108,6 +108,10 @@ r = await call('GET', '/login');
 check('login page renders', r.status === 200 && r.text.includes('Sign in'), `status ${r.status}`);
 const loginHtml = r.text;
 
+check('login page also offers account creation',
+  loginHtml.includes('Create an account') && loginHtml.includes('name="password_confirmation"'),
+  'sign in and create account share one screen');
+
 r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN, password: 'wrong' } });
 check('wrong password is refused', r.status === 302 && r.location?.includes('/login'), `status ${r.status}`);
 

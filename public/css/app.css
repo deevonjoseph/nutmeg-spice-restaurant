@@ -282,6 +282,29 @@ img {
     margin-inline: auto;
 }
 
+/* Signing in and signing up share one page on a wider card. */
+.auth-card--wide {
+    max-width: 920px;
+}
+
+.auth-heading {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    margin-bottom: 0.9rem;
+}
+
+.auth-hint {
+    margin-bottom: 1rem;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+}
+
+@media (min-width: 992px) {
+    .auth-col--create {
+        border-left: 1px solid var(--line);
+    }
+}
+
 .demo-note {
     margin-top: 1.5rem;
     padding: 1rem 1.1rem;

@@ -24,6 +24,22 @@ class SiteGateTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
+            ->assertSee('Sign in')
+            ->assertSee('Create an account');
+    }
+
+    public function test_the_login_page_carries_the_registration_form(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('name="password_confirmation"', false);
+    }
+
+    public function test_the_registration_url_shows_the_shared_screen(): void
+    {
+        $this->get('/register')
+            ->assertOk()
+            ->assertSee('Create an account')
             ->assertSee('Sign in');
     }
 
@@ -55,6 +71,38 @@ class SiteGateTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertGuest();
+    }
+
+    public function test_a_failed_sign_in_marks_only_the_sign_in_form(): void
+    {
+        User::factory()->create([
+            'email' => 'member@example.com',
+            'password' => 'password123',
+        ]);
+
+        $this->post('/login', [
+            'email' => 'member@example.com',
+            'password' => 'not-the-password',
+        ]);
+
+        $this->get('/login')
+            ->assertSee('id="signin_emailError"', false)
+            ->assertDontSee('id="register_emailError"', false);
+    }
+
+    public function test_a_failed_registration_marks_only_the_create_form(): void
+    {
+        $this->post('/register', [
+            '_form' => 'register',
+            'name' => 'New Diner',
+            'email' => 'not-an-email',
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ]);
+
+        $this->get('/register')
+            ->assertSee('id="register_passwordError"', false)
+            ->assertDontSee('id="signin_passwordError"', false);
     }
 
     public function test_registration_creates_a_member_and_signs_them_in(): void
