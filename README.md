@@ -29,8 +29,12 @@ open to anyone.
 | **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, filtered by section with JavaScript, prices in EC$ |
 | **Gallery** `/gallery` | Six photographs in a grid with an accessible lightbox (keyboard, focus trap, Escape to close) |
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
-| **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table. Submitting opens a confirmation card with the reserved date, time and party size — and the same form posts normally, with a flash alert, when JavaScript is off |
+| **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table. Submitting opens a confirmation card with the reserved date, time and party size, plus a six-digit booking code the host uses to find the table on arrival — and the same form posts normally, with a flash alert, when JavaScript is off |
 | **Login / Register** | Sign in with your own account, or create one on the same page |
+
+Every page also carries a **light / dark mode switch** in the navigation. The site starts light, and
+the switch repaints the whole site from a single dark palette; the choice is remembered in the
+browser, so it survives a reload. Nothing about it needs a server round-trip.
 
 ### Owner tools (admin only)
 
@@ -38,7 +42,7 @@ open to anyone.
 | --- | --- |
 | **Dashboard** `/admin` | Dish, message and reservation counts, the latest five messages, the dishes in each section, and the next reservations |
 | **Inbox** `/admin/messages` | The contact form's messages, ten per page, unread flagged with a **New** badge, mark read/unread, delete behind a confirm dialog, reply by email |
-| **Reservations** `/admin/bookings` | The reservation book: upcoming, past or all, confirm a table, cancel it (which frees its seats), or delete it |
+| **Reservations** `/admin/bookings` | The reservation book: upcoming, past or all, each row carrying its six-digit booking code, confirm a table, cancel it (which frees its seats), or delete it |
 | **Menu management** `/admin/menu` | Create, edit and delete dishes, set price, section, order, photograph and availability, with validation on every write |
 
 Changes made in the dashboard appear on the public menu immediately, and a cancelled reservation
@@ -99,8 +103,8 @@ config/
   bookings.php                  timezone, slot length, capacity, party size, opening windows
 
 public/
-  css/app.css                   1,665 lines, 23 numbered sections
-  js/app.js                     747 lines, 13 features
+  css/app.css                   1,859 lines, 24 numbered sections
+  js/app.js                     826 lines, 14 features
   images/                       25 photographs (see credits below)
 
 resources/views/
@@ -111,7 +115,7 @@ resources/views/
 
 routes/web.php                  30 routes: guest, reservations (public), the gated pages, the admin dashboard
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  4 suites, 36 tests, 154 assertions
+tests/Feature/                  4 suites, 40 tests, 173 assertions
 ```
 
 ---
@@ -146,7 +150,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 36 feature tests, 154 assertions
+php artisan test                    # 40 feature tests, 173 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```

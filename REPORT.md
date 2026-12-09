@@ -211,6 +211,12 @@ The palette is drawn from the food and the island rather than from a UI kit:
 | `--gold` | `#e0a106` | Small highlights, stars, the unread marker |
 | `--line` | `#e4d9c7` | Borders and dividers |
 
+The same tokens carry a second, dark palette. One attribute on `<html>` — `data-bs-theme="dark"`, set
+by the switch in the navigation — swaps every token for a dark value, so the whole site repaints from
+one block rather than from a second stylesheet. The handful of surfaces that named a colour directly
+(the nav bar, the promo strip, the footer, the status pills, the booking slot chips and the filled
+buttons) each get one dark rule beside it.
+
 Typography pairs **Fraunces**, a warm display serif, for headings with **Inter** for body text, with
 Georgia and the system UI fonts as fallbacks so the site still reads well if the webfonts are slow
 or blocked. Headings are large and tight; body text is 1.65 line-height for comfortable reading.
@@ -232,8 +238,9 @@ Login  ──►  Home  ──►  About / Menu / Gallery / Contact
 ```
 
 - **Navigation** is one sticky bar: the wordmark, six links (Home, About, Menu, Gallery, Book a table,
-  Contact), the live open/closed badge, and either Sign in / Register or — once signed in — Sign out,
-  with the owner's **Dashboard** link carrying the unread count as a small badge.
+  Contact), the live open/closed badge, the light / dark switch, and either Sign in / Register or —
+  once signed in — Sign out, with the owner's **Dashboard** link carrying the unread count as a small
+  badge.
 - **Every page** has one `<h1>`, a section eyebrow, and a clear primary action, so a visitor always
   knows where they are and what to do next.
 - **The menu** is grouped by section, each section headed by its name and description from the
@@ -282,7 +289,7 @@ scroll horizontally (measured inside the page, and again through the published a
 
 ### 4.5 JavaScript interactivity
 
-`public/js/app.js` is organised into thirteen numbered sections, each in its own function or guarded
+`public/js/app.js` is organised into fourteen numbered sections, each in its own function or guarded
 block so it only runs where its markup exists:
 
 1. **Tooltips** — the opening-hours badge explains itself on hover and focus.
@@ -316,6 +323,10 @@ block so it only runs where its markup exists:
     date, time and party size, so the guest sees a clear confirmation without the page moving. With
     scripting off the same form posts normally and the flash message at the top of the page says the
     same thing.
+14. **Light / dark mode** — the switch in the navigation flips `data-bs-theme` on `<html>`, which
+    repaints the whole site from the dark block in `css/app.css`. A small inline script in the head
+    reads the remembered choice back **before the first paint**, so a returning visitor never sees the
+    page flash light and then switch. A first visit always starts light.
 
 One further behaviour comes from Bootstrap and is credited as such rather than reimplemented: the
 mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`).
@@ -539,6 +550,7 @@ with the message itself, which is what makes the inbox usable by the owner alone
 | Column | Type | Notes |
 | --- | --- | --- |
 | `id` | bigint, PK | |
+| `reference` | varchar(6), unique | Six-digit code printed on the confirmation; how the staff board finds the table |
 | `name` | varchar(255) | The guest's name, from the form |
 | `email` | varchar(255) | Where the owner replies |
 | `phone` | varchar(40) | Required on the form, so the owner can reach a guest on the day |
@@ -604,7 +616,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **36 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **40 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -613,7 +625,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **36 passed, 154 assertions**.
+`php artisan test` → **40 passed, 173 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -629,6 +641,7 @@ Three layers, from cheapest to most realistic:
 | SiteGate | registration creates a member and signs them in | role stored as `member` |
 | SiteGate | a weak password is refused | validation on `password` |
 | SiteGate | signing out ends the session | `/logout` → `/login`, guest again |
+| SiteGate | every page carries the light / dark switch | the shared layout ships the toggle and the pre-paint script that reads the remembered choice |
 | ContactForm | a message is stored in the database | the row exists with its name and address |
 | ContactForm | every field is required | four fields rejected, no row written |
 | ContactForm | an Ajax submission returns JSON | 200 and "Thank you" |
@@ -643,8 +656,8 @@ Three layers, from cheapest to most realistic:
 | AdminDashboard | an admin can edit a dish | new name, hidden, `EC$24` |
 | AdminDashboard | an admin can delete a dish | row gone |
 | Booking | the booking page is open without an account | `/book` → 200 for a guest, with no redirect to login |
-| Booking | a guest can reserve a table | the row is stored with status `pending` |
-| Booking | the Ajax booking answers with the confirmation details | 201 carrying the sentence and the reserved name, seats, time, date and party size for the card |
+| Booking | a guest can reserve a table | the row is stored with status `pending` and a six-digit reference |
+| Booking | the Ajax booking answers with the confirmation details | 201 carrying the sentence and the reserved name, seats, time, date, party size and booking code for the card |
 | Booking | the booking form posts the party size with the slot | the posted form carries the hidden party size beside the date, so a real browser cannot be refused as "party size is required" |
 | Booking | availability offers only times that can seat the party | a party bigger than the seats left is not offered that slot |
 | Booking | a slot cannot be overbooked | a second booking that would push a seating past capacity is refused |
@@ -653,6 +666,9 @@ Three layers, from cheapest to most realistic:
 | Booking | required fields are validated | name, email, phone and party size are all required |
 | Booking | an admin can manage reservations | confirm and cancel write the status, delete removes the row |
 | Booking | a member cannot reach the reservation book | 403 on `/admin/bookings` |
+| Booking | every booking gets a unique six-digit code | two rows get distinct `\d{6}` codes, and the label groups them in threes to be read aloud |
+| Booking | the plain POST confirmation carries the booking code | the flash status contains the guest's grouped reference, so scripting-off guests see it too |
+| Booking | the admin book shows the booking code | the reservation book prints the guest's code beside their name |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -850,6 +866,9 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #25 | `feat/booking-popup` | `44d399b` | Booking confirmation card: the form is posted over Ajax, the store action answers with the reserved details, and a modal confirms the table without a reload — the plain-POST flash alert is kept for scripting off |
 | #26 | `docs/booking-popup-hash` | `965b15c` | Recorded the PR #25 merge commit in the version-control table |
 | #27 | `fix/booking-party-size` | `0a106c1` | Carried the party size into the posted booking form, so a real reservation is no longer refused as "party size is required", and remembered the chosen slot across an availability redraw |
+| #28 | `docs/pr27-hash` | `81091a4` | Recorded the PR #27 merge commit in the version-control table |
+| #29 | `feat/booking-reference` | `3e094c8` | Gave every reservation a unique six-digit booking code: generated on create, shown on the confirmation card, in the flash summary and in the owner's reservation book, with three feature tests |
+| #30 | `feat/dark-mode` | `50887a5` | A light / dark switch in the navigation: one dark palette in `css/app.css`, a head script that restores the remembered choice before the first paint, and a layout test |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
