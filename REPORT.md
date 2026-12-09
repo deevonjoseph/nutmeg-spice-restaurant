@@ -846,6 +846,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #22 | `feat/booking` | `14ef812` | Public table reservations with live availability: the booking page, the availability service reading `config/bookings.php`, the owner's reservation book, the `bookings` table, 9 feature tests and a smoke suite grown to 37 checks |
 | #23 | `docs/booking-hash` | `4c723b2` | Recorded the PR #22 merge commit in the version-control table |
 | #24 | `fix/throttle-scopes` | `4f8305f` | Gave each throttled route its own counter, so booking and availability traffic can no longer spend the sign-in allowance (§ 6.5) |
+| #25 | `feat/booking-popup` | `44d399b` | Booking confirmation card: the form is posted over Ajax, the store action answers with the reserved details, and a modal confirms the table without a reload — the plain-POST flash alert is kept for scripting off |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
