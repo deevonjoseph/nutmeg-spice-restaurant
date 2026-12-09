@@ -9,10 +9,10 @@ menu and a contact form that stores messages.
 
 | | |
 | --- | --- |
-| **Live site** | https://nutmeg-spice-production.up.railway.app |
+| **Live site** | https://nutmeg-spice.onrender.com |
 | **Source code** | https://github.com/deevonjoseph/nutmeg-spice-restaurant |
 | **Framework** | Laravel 13.45.0 on PHP 8.5.12 |
-| **Database** | MySQL 8 on Railway (managed); MariaDB 10.11.16 for local development |
+| **Database** | MySQL 8.4 on Aiven (managed, TLS); MariaDB 10.11.16 for local development |
 | **Demo owner account** | `admin@nutmegspice.test` / `123` |
 | **Demo member account** | `member@nutmegspice.test` / `123` |
 
@@ -49,7 +49,7 @@ them from the dashboard without touching the code.
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
 | 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
-| 9 | Public hosting with a working link | § 6.6, § 6.7 — Railway (Docker + managed MySQL) |
+| 9 | Public hosting with a working link | § 6.6, § 6.7 — Render (Docker) + Aiven MySQL |
 | 10 | A report covering the project end to end | this document |
 
 ### 1.3 Scope
@@ -141,7 +141,8 @@ reasons that matter to this project specifically:
 | jQuery | 3.7.1 (SRI-verified) | DOM helpers, Ajax submission |
 | PHPUnit | 11.x | Automated tests |
 | Git / GitHub | — | Version control, pull requests |
-| Railway | — | Docker container + managed MySQL, served over HTTPS (see § 6.6) |
+| Render | — | Free Docker web service, served over HTTPS (see § 6.6) |
+| Aiven for MySQL | 8.4 | Managed database, TLS required (see § 6.6) |
 
 ### 3.3 Front end
 
@@ -171,9 +172,10 @@ delegation on the inbox — and plain DOM APIs everywhere else.
 XAMPP supplies Apache, PHP and MariaDB on Windows. Composer installs Laravel and its dependencies.
 VS Code (with the PowerShell terminal) is the editor. Git records each phase on its own branch, and
 GitHub holds the remote, the pull requests and the issue-style PR descriptions. The published copy
-runs on **Railway** as a Docker container with a managed MySQL database; an earlier version used a
-**Cloudflare Quick Tunnel** driven by `cloudflared`, with an SSH fallback through `localhost.run`
-while Cloudflare provisioning was rate-limited (§ 6.6).
+runs on **Render** as a Docker web service, with the database on **Aiven for MySQL** (managed, TLS);
+earlier versions used a **Railway** container with its managed MySQL, and before that a **Cloudflare
+Quick Tunnel** driven by `cloudflared`, with an SSH fallback through `localhost.run` while Cloudflare
+provisioning was rate-limited (§ 6.6).
 
 ---
 
@@ -359,7 +361,7 @@ There is no upload path at all, so the server cannot be made to store an arbitra
 | Mass assignment | Models declare `$fillable`; only those fields are ever written |
 | Orphaned data | `restrictOnDelete()` on `menu_items.category_id` — a section with dishes cannot be deleted |
 | Information leakage | Validation messages are field-specific and never echo back a password |
-| Hosting | The public address is HTTPS at Railway's edge (TLS terminated there, forwarded to the container); cookies are `HttpOnly`, `SameSite=Lax` |
+| Hosting | The public address is HTTPS at Render's edge (TLS terminated there, forwarded to the container); the database connection to Aiven is TLS-encrypted (`MYSQL_ATTR_SSL_CA`); cookies are `HttpOnly`, `SameSite=Lax` |
 
 ### 4.8 Code structure and file organisation
 
@@ -521,7 +523,7 @@ Three layers, from cheapest to most realistic:
 1. **20 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
-   tunnelled, checking the same journeys a person would take, and cleaning up after itself.
+   hosted, checking the same journeys a person would take, and cleaning up after itself.
 3. **Browser testing** — the pages opened in a real browser at desktop and phone widths, checking
    layout, console errors, keyboard behaviour and the confirm dialogs.
 
@@ -565,13 +567,13 @@ and as Ajax, the dashboard, the inbox, a full menu CRUD round-trip (create → a
 menu → edit to hidden → delete → gone), the member's 403, and the four static assets. It deletes the
 messages and the dish it creates, so the demo data is untouched — and it proves it: after deleting,
 it re-reads the inbox and passes only once the two messages it created are gone. The messages are
-found by their unique subject rather than their email, because a tunnel in front of the site rewrites
+found by their unique subject rather than their email, because a proxy in front of the site rewrites
 addresses in the HTML (the bug in § 6.5).
 
 The same script takes a `BASE_URL`, which is how the hosted site is verified:
 
 ```bash
-BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
 
 ### 6.4 Manual and browser testing
@@ -607,53 +609,64 @@ BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.
 
 ### 6.6 Deployment
 
-The site is published on **Railway** as a container, with a managed MySQL database. Railway builds
-the repository's `Dockerfile` and serves the result over HTTPS at a stable address that does not
-change between deploys. The image carries PHP 8.5 with the extensions Laravel and MySQL need
-(`pdo_mysql`, `mbstring`, `bcmath`, `zip`) and the locked Composer dependencies. On boot it waits for
-MySQL, runs the migrations, seeds the demo data — the seeders are idempotent, so a restart does not
-duplicate rows — and serves the application on the port Railway assigns. No Node build is required,
-because the layout loads Bootstrap and jQuery from a CDN and uses the committed `public/css/app.css`
-and `public/js/app.js`.
+The site is published on **Render** as a free Docker web service, with its database on **Aiven for
+MySQL** (managed MySQL 8.4; the connection requires TLS). Render builds the repository's `Dockerfile`
+and serves the result over HTTPS at a stable address that does not change between deploys. The image
+carries PHP 8.5 with the extensions Laravel and MySQL need (`pdo_mysql`, `mbstring`, `bcmath`, `zip`)
+and the locked Composer dependencies. On boot it waits for MySQL, runs the migrations, seeds the demo
+data — the seeders are idempotent, so a restart does not duplicate rows — and serves the application
+on the port Render assigns. No Node build is required, because the layout loads Bootstrap and jQuery
+from a CDN and uses the committed `public/css/app.css` and `public/js/app.js`.
 
 Steps taken:
 
-1. Added a `Dockerfile` (PHP 8.5 + extensions + Composer) and a `railway.json` that builds it and
-   health-checks `/login`.
-2. Made trusted proxies configurable in `bootstrap/app.php` and set `TRUSTED_PROXIES=*` for Railway,
-   so the edge proxy's `X-Forwarded-Proto` is honoured and generated links stay on `https://`.
-3. Taught `config/database.php` to fall back to the `MYSQL*` names Railway's MySQL plugin injects, so
-   a deploy cannot silently fall back to sqlite.
-4. Provisioned the service and a managed MySQL database, then set the application variables
-   (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, the `DB_*` set and `TRUSTED_PROXIES`).
-5. Generated the public domain and set `APP_URL` to it, then redeployed so the stored URL matched.
+1. Added a `Dockerfile` (PHP 8.5 + extensions + Composer) and a `render.yaml` Blueprint that builds
+   it, health-checks `/login` and declares the environment variables.
+2. Made trusted proxies configurable in `bootstrap/app.php` and set `TRUSTED_PROXIES=*`, so Render's
+   edge proxy's `X-Forwarded-Proto` is honoured and generated links stay on `https://`.
+3. Taught `config/database.php` to read an optional `MYSQL_ATTR_SSL_CA`, and committed Aiven's public
+   project CA at `docker/certs/aiven-ca.pem`, so the TLS-required connection to Aiven verifies its
+   certificate instead of being rejected.
+4. Provisioned a free **Aiven for MySQL** service and a Render Blueprint from the repository URL, then
+   set the application variables (`APP_KEY`, `APP_ENV=production`, `APP_DEBUG=false`, the `DB_*` set,
+   `MYSQL_ATTR_SSL_CA` and `TRUSTED_PROXIES`).
+5. Set `APP_URL` to the service's HTTPS address so every generated link matched, then redeployed.
 6. Verified the published site with the smoke test in § 6.3 and by hand (next section).
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
-container, where it migrated, seeded and passed the full 29-check smoke test. A second run that
-supplied only the `MYSQL*` variables resolved to the same database, which is what made the Railway
-configuration a matter of setting variables rather than rewriting config.
+container, where it migrated, seeded and passed the full 29-check smoke test. Because Aiven requires
+TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
+verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
+rather than rewriting config.
 
-**Hosted URL:** https://nutmeg-spice-production.up.railway.app
+**Hosted URL:** https://nutmeg-spice.onrender.com
 
-That URL is permanent for the life of the deployment: it is a Railway service domain, not a tunnel,
-so stopping or rebuilding the service does not change it. The Railway free plan allows one project
-with up to three services — enough for the application and its database — and puts idle services to
-sleep, waking them on the next request, so the first visit after a quiet period takes a few seconds
-longer. That is ample for a project of this size, and the `Dockerfile`, `railway.json` and the
-environment variable table in the README are enough to reproduce the deployment from a clean account.
+That URL is permanent for the life of the deployment: it is a Render service domain, not a tunnel, so
+stopping or rebuilding the service does not change it. Render's free plan spins the instance down
+after about fifteen idle minutes and wakes it on the next request, so the first visit after a quiet
+period can take up to a minute — the dashboard says so on the service page. That is ample for a project
+of this size, and the `Dockerfile`, `render.yaml` and the environment variable table in the README are
+enough to reproduce the deployment from a clean account.
 
-An earlier version was published through a **Cloudflare Quick Tunnel**. It worked — the login gate,
-pages, forms and CRUD all passed over its HTTPS address — but a Quick Tunnel lives only as long as
-the `cloudflared` process and its hostname changes on restart. That fragility is precisely what the
-move to a permanent host removed, and the lessons it produced are still recorded below.
+The database credentials and `APP_KEY` never enter the repository: `render.yaml` marks them
+`sync: false`, so Render prompts for them when the Blueprint is created and stores them in the
+dashboard. The only committed file is the **public** CA certificate, which is not a secret.
 
-Two artefacts of that tunnel phase are worth recording, because both produced real findings.
+**Earlier attempts.** The first published version used a **Cloudflare Quick Tunnel**. It worked — the
+login gate, pages, forms and CRUD all passed over its HTTPS address — but a Quick Tunnel lives only as
+long as the `cloudflared` process and its hostname changes on restart. The application was then
+containerised and moved to **Railway** (a `Dockerfile` plus `railway.json`) with Railway's managed
+MySQL, which gave a permanent container URL; Render + Aiven later replaced it on the course's
+recommended stack, reusing the same image. The move was boring because the risky parts — the
+container, the environment-driven config and the trusted-proxy handling — had already run once on
+Railway.
+
+Two artefacts of the tunnel phase are still worth recording, because both produced real findings.
 The first is a test bug: a tunnel proxy occasionally closes a reused keep-alive socket mid-response,
 which made the Node smoke test fail with `UND_ERR_SOCKET`. The test now sends `Connection: close` and
 retries **reads** only — never a POST, which could double-create a dish or a message.
 
-The second is Cloudflare's **email obfuscation**. On the hosted site Cloudflare rewrites every address
+The second is Cloudflare's **email obfuscation**. On the hosted site Cloudflare rewrote every address
 in the HTML into a `/cdn-cgi/l/email-protection` link — markup that never appears on `localhost`. This
 is exactly why the smoke test now finds its own messages by subject rather than by email (§ 6.5):
 handed the obfuscated inbox page, an email search matches nothing, so a cleanup built on email would
@@ -664,7 +677,7 @@ silently do nothing.
 Run against the public URL with the smoke test from § 6.3:
 
 ```
-BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 → 29 checks, 0 failed
 ```
 
@@ -678,7 +691,7 @@ application, and the same script passed 29/29 on the next run with no code chang
 rather than hidden because it is a property of that free tunnel, not of the site — and it is the
 clearest argument for moving to a permanent host.
 
-The same journeys were walked by hand on the Railway address: the redirect to login, signing in,
+The same journeys were walked by hand on the Render address: the redirect to login, signing in,
 each page, a message written and found in the inbox, a dish added and seen on the public menu, then
 deleted. The pages were opened in a real browser at desktop and phone widths with zero console
 errors, no horizontal overflow, and the stylesheet, jQuery and webfonts all loading over HTTPS.
@@ -706,6 +719,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #13 | `deploy/railway` | `12336bd` | `Dockerfile`, `railway.json`, env-driven trusted proxies and a MySQL variable fallback, so the site runs as a container on Railway with a managed database |
 | #14 | `docs/tunnel-url` | `cd3dc68` | Pointed the live-site links at the current public address after the tunnel hostname changed |
 | #15 | `docs/railway-live` | `68908a5` | Rewrote the deployment section around the Railway container, moved every live-site link to the permanent URL, and added the deployment guide and variable table to the README |
+| #16 | `docs/pr15-hash` | `6f8229c` | Recorded the PR #15 merge commit in the version-control table |
+| #17 | `feat/render-aiven-deploy` | `e90df92` | `render.yaml` Render Blueprint, Aiven's public CA committed at `docker/certs/aiven-ca.pem`, and an optional `MYSQL_ATTR_SSL_CA` in `config/database.php`, so the site runs on Render against a TLS-required Aiven MySQL |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
@@ -751,17 +766,17 @@ dish, which would have been dishonest.
 
 **Deployment** began as a workaround: a Cloudflare Quick Tunnel whose hostname changed on every
 restart and that lived only while the `cloudflared` process ran. Rather than ship a link that went
-stale, I containerised the application and moved it to Railway with a managed MySQL database, so the
-submission link is stable. Building the image and proving it against a real MySQL container before
-deploying is what kept the move boring — the risky parts had already run once before Railway saw
-them.
+stale, I containerised the application and moved it to a managed host, first Railway and then the
+course's recommended stack, Render with an Aiven MySQL database, so the submission link is stable.
+Building the image and proving it against a real MySQL container before deploying is what kept each
+move boring — the risky parts had already run once before the host saw them.
 
 **Money as a decimal** taught me why floats should not touch prices. The formatter bug was a
 two-character mistake with a visible, trust-damaging result on a restaurant menu.
 
 ### 7.3 What I would do differently, and what comes next
 
-- **A custom domain.** The site has a stable Railway URL now; pointing a domain at it would make the
+- **A custom domain.** The site has a stable Render URL now; pointing a domain at it would make the
   address the restaurant's own rather than a host's subdomain.
 - **Email delivery.** The inbox works, but the owner only notices a message when they open the
   dashboard. A queued notification (`Mail::queue`) would push it to them; the existing `jobs` table

@@ -3,7 +3,8 @@
 A full-stack restaurant website for a fictional Grenadian kitchen on the Carenage in St. George's.
 Built with Laravel 13 and MySQL for the Web Design final project (2026).
 
-**Live site:** https://nutmeg-spice-production.up.railway.app
+**Live site:** https://nutmeg-spice.onrender.com
+**Database:** Aiven for MySQL 8.4 (managed, TLS) — see [Deployment](#deployment)
 
 | Demo account | Email | Password |
 | --- | --- | --- |
@@ -46,12 +47,12 @@ Changes made in the dashboard appear on the public menu immediately.
 | --- | --- | --- |
 | Framework | Laravel | 13.45.0 |
 | Language | PHP | 8.5.12 |
-| Database | MySQL 8 (Railway) / MariaDB (local) | 8.0 / 10.11.16 |
+| Database | MySQL 8.4 (Aiven, managed) / MariaDB (local) | 8.4 / 10.11.16 |
 | Layout & components | Bootstrap | 5.3.3 (CDN) |
 | Front end | Blade templates, hand-written CSS, vanilla JavaScript + jQuery | jQuery 3.7.1 |
-| Web server | PHP built-in server (Railway) / Apache (XAMPP, local) | 8.5 / 2.4.x |
+| Web server | PHP built-in server (Render) / Apache (XAMPP, local) | 8.5 / 2.4.x |
 | Tests | PHPUnit (SQLite in memory) | 11.x |
-| Hosting | Railway — Docker container + managed MySQL, served over HTTPS | — |
+| Hosting | Render — free Docker web service, served over HTTPS | — |
 
 Bootstrap 5.3.3 is loaded from jsDelivr. It supplies the responsive grid (`container`, `row`,
 `col-*`), the flash-message alerts with their dismiss button, the paginator markup, and the handful of
@@ -135,7 +136,7 @@ php artisan serve        # or point Apache at the public/ directory
 ```bash
 php artisan test                    # 20 feature tests, 80 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
-BASE_URL=https://nutmeg-spice-production.up.railway.app node scripts/smoke-test.mjs
+BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
 
 The smoke test creates a message and a dish, then removes them again and re-reads the inbox to prove
@@ -147,43 +148,46 @@ silently find nothing.
 
 ## Deployment
 
-The published copy runs on **Railway** as a Docker container with a managed MySQL database. The
-repository's `Dockerfile` installs PHP 8.5 with the extensions Laravel needs, the locked Composer
-dependencies, and a boot command that waits for MySQL, migrates, seeds and then serves on the port
-Railway assigns. `railway.json` selects that Dockerfile and health-checks `/login`.
+The published copy runs on **Render** as a free Docker web service, with the database on **Aiven for
+MySQL** (managed MySQL 8.4, TLS required). The repository's `Dockerfile` installs PHP 8.5 with the
+extensions Laravel needs, the locked Composer dependencies, and a boot command that waits for MySQL,
+migrates, seeds and then serves on the port Render assigns. `render.yaml` is a Render Blueprint: it
+declares the web service and health-checks `/login`.
 
-Railway builds the repository, so the steps are the same from a clean account. Provision the project,
-the database and the service, set the variables in the table below, then upload:
+Render builds from GitHub, so a Blueprint can be created straight from the repository URL. From a
+clean account the steps are:
 
-```bash
-railway login
-railway init --name nutmeg-spice-restaurant
-railway add -d mysql -s mysql          # comes up as a service named MySQL
-railway add -s nutmeg-spice
-# set the variables from the table below, for example:
-railway variable set "APP_ENV=production" "APP_DEBUG=false" \
-  'DB_HOST=${{MySQL.MYSQLHOST}}' --service nutmeg-spice
-railway up --service nutmeg-spice
-railway domain --service nutmeg-spice  # prints the permanent https address
-```
+1. Create a free **Aiven for MySQL** service and download its project CA certificate (`ca.pem`). Note
+   the host, port, user, password and database name.
+2. In Render, create a new Blueprint pointing at this repository's `render.yaml`.
+3. Fill in the four `sync: false` values the Blueprint asks for (`APP_KEY`, `APP_URL`, `DB_HOST`,
+   `DB_PASSWORD`) — these are intentionally kept out of the repository.
+4. Deploy. Render builds the Dockerfile and serves the result over HTTPS.
 
-Set `APP_URL` to that address and redeploy, so every generated link uses it:
-`railway deployment redeploy --service nutmeg-spice`.
+Aiven requires TLS, so its **public project CA** is committed at `docker/certs/aiven-ca.pem` (it is a
+public certificate, safe to publish) and PDO is pointed at it with `MYSQL_ATTR_SSL_CA`, which
+`config/database.php` reads from the environment. The secrets stay out of the repo: `APP_KEY`,
+`APP_URL`, `DB_HOST` and `DB_PASSWORD` are marked `sync: false` in `render.yaml` and entered in the
+Render dashboard instead.
 
-Set these variables on the `nutmeg-spice` service (the `${{…}}` values are Railway references, and
-`APP_KEY` comes from `php artisan key:generate --show`):
+Set these variables on the `nutmeg-spice` service:
 
 | Variable | Value | Why |
 | --- | --- | --- |
 | `APP_NAME` | `Nutmeg & Spice` | Shown in titles and the layout |
 | `APP_ENV` / `APP_DEBUG` | `production` / `false` | Production behaviour, no stack traces to visitors |
-| `APP_KEY` | `base64:…` | Encrypts sessions and signed cookies |
-| `APP_URL` | the Railway domain | Absolute URLs in redirects, assets and forms |
-| `LOG_CHANNEL` | `stderr` | Railway collects logs from stdout/stderr |
+| `APP_KEY` | `base64:…` | Encrypts sessions and signed cookies (`sync: false`) |
+| `APP_URL` | `https://nutmeg-spice.onrender.com` | Absolute URLs in redirects, assets and forms (`sync: false`) |
+| `LOG_CHANNEL` | `stderr` | Render collects logs from stdout/stderr |
 | `SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION` | `database` | The migrations already create those tables |
-| `TRUSTED_PROXIES` | `*` | Railway terminates TLS; without it links are generated as `http://` |
+| `TRUSTED_PROXIES` | `*` | Render terminates TLS; without it links are generated as `http://` |
 | `DB_CONNECTION` | `mysql` | The brief requires MySQL, not sqlite |
-| `DB_HOST` / `DB_PORT` / `DB_DATABASE` / `DB_USERNAME` / `DB_PASSWORD` | `${{MySQL.MYSQLHOST}}`, `${{MySQL.MYSQLPORT}}`, `${{MySQL.MYSQLDATABASE}}`, `${{MySQL.MYSQLUSER}}`, `${{MySQL.MYSQLPASSWORD}}` | Read the database credentials from the MySQL service instead of copying them |
+| `DB_HOST` | the Aiven host (`…aivencloud.com`) | Aiven service hostname (`sync: false`) |
+| `DB_PORT` | the Aiven port | Aiven listens on a non-default port |
+| `DB_DATABASE` | `defaultdb` | Aiven's default database |
+| `DB_USERNAME` | `avnadmin` | Aiven's default user |
+| `DB_PASSWORD` | the Aiven password | Aiven service password (`sync: false`) |
+| `MYSQL_ATTR_SSL_CA` | `/app/docker/certs/aiven-ca.pem` | Points PDO at Aiven's CA for the required TLS |
 
 The image also runs locally, against any MySQL:
 
@@ -196,8 +200,9 @@ docker run --rm -p 8080:8080 \
   nutmeg-spice
 ```
 
-On the free plan the service sleeps after a few idle minutes and wakes on the next request, so the
-first visit after a pause can take a few seconds; after that it responds normally.
+On Render's free plan the service spins down after about fifteen idle minutes and wakes on the next
+request, so the first visit after a quiet spell can take up to a minute to answer (the dashboard
+shows the same warning); after that it responds normally.
 
 ---
 
