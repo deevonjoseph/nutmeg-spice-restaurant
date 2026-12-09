@@ -27,7 +27,7 @@ until you sign in, and only an `admin` account sees the dashboard.
 | **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, filtered by section with JavaScript, prices in EC$ |
 | **Gallery** `/gallery` | Six photographs in a grid with an accessible lightbox (keyboard, focus trap, Escape to close) |
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
-| **Login / Register** | Sign in, or create a member account |
+| **Login / Register** | Sign in with your own account, or create one on the same page |
 
 ### Owner tools (admin only)
 
@@ -94,7 +94,7 @@ public/
 resources/views/
   layouts/app.blade.php         shell: skip link, nav, flash messages, footer
   pages/                        home, about, menu, gallery, contact
-  auth/                         login, register
+  auth/                         login (sign in and create account on one page)
   admin/                        dashboard, partials/nav, messages/, menu/
 
 routes/web.php                  21 routes in three groups: guest, auth, admin

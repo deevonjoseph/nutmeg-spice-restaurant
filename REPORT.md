@@ -29,8 +29,8 @@ control through branches and pull requests, and public hosting.
 I built the website for **Nutmeg & Spice**, a fictional Grenadian restaurant on the Carenage in
 St. George's. The site has two sides:
 
-- **The public side** — five pages (Home, About, Menu, Gallery, Contact) plus login and
-  registration, sitting behind a login gate as the brief requires.
+- **The public side** — five pages (Home, About, Menu, Gallery, Contact) plus a single
+  login / register page, all sitting behind a login gate as the brief requires.
 - **The owner's side** — a dashboard where the restaurant's owner reads the messages the contact
   form collects, marks them read, and creates, edits or deletes dishes on the menu.
 
@@ -308,7 +308,7 @@ Route::prefix('admin')->name('admin.')
 
 | Controller | Responsibility |
 | --- | --- |
-| `AuthController` | Sign in (with session regeneration), register (bcrypt hash, member role), sign out |
+| `AuthController` | Sign in (with session regeneration), create an account on the same page (bcrypt hash, member role), sign out |
 | `HomeController` | Featured dishes, the computed open status |
 | `MenuController` | Available dishes grouped by section, ordered by each section's position |
 | `ContactController` | Validate, store, and answer either with a redirect + flash or with JSON for Ajax |
@@ -534,7 +534,10 @@ Three layers, from cheapest to most realistic:
 | Suite | Test | What it proves |
 | --- | --- | --- |
 | SiteGate | guest is sent to the login page | `/`, `/menu`, `/contact` → `/login` |
-| SiteGate | the login page renders | shape of the sign-in screen |
+| SiteGate | the login page renders | both the Sign in and Create an account forms |
+| SiteGate | the registration URL shows the shared screen | `/register` reuses the same page, no duplicate view |
+| SiteGate | a failed sign-in marks only the sign-in form | the create form is left clean |
+| SiteGate | a failed registration marks only the create form | the sign-in form is left clean |
 | SiteGate | a member can sign in | credentials accepted, authenticated |
 | SiteGate | a wrong password is refused | error on `email`, still a guest |
 | SiteGate | registration creates a member and signs them in | role stored as `member` |

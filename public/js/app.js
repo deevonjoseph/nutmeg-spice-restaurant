@@ -143,23 +143,27 @@ function focusFirstInvalid(form) {
     }
 }
 
-/* 3. Password confirmation ----------------------------------------------- */
+/* 3. Password confirmation -----------------------------------------------
+   Signing in and signing up share one page, so the two fields are found
+   inside the form that opts in, never by a page-wide id. */
 
 function initPasswordMatch() {
-    var password = document.getElementById('password');
-    var confirmation = document.getElementById('password_confirmation');
+    document.querySelectorAll('form[data-password-match]').forEach(function (form) {
+        var password = form.querySelector('input[name="password"]');
+        var confirmation = form.querySelector('input[name="password_confirmation"]');
 
-    if (!password || !confirmation) {
-        return;
-    }
+        if (!password || !confirmation) {
+            return;
+        }
 
-    var check = function () {
-        var mismatch = confirmation.value !== '' && confirmation.value !== password.value;
-        confirmation.setCustomValidity(mismatch ? 'The two passwords do not match.' : '');
-    };
+        var check = function () {
+            var mismatch = confirmation.value !== '' && confirmation.value !== password.value;
+            confirmation.setCustomValidity(mismatch ? 'The two passwords do not match.' : '');
+        };
 
-    confirmation.addEventListener('input', check);
-    password.addEventListener('input', check);
+        confirmation.addEventListener('input', check);
+        password.addEventListener('input', check);
+    });
 }
 
 /* 4. Flash messages ------------------------------------------------------ */
