@@ -531,6 +531,7 @@ function initBooking() {
     var dateInput = controls.querySelector('[name="booking_date"]');
     var partyInput = controls.querySelector('[name="party_size"]');
     var hiddenDate = form.querySelector('[data-booking-date]');
+    var hiddenParty = form.querySelector('[data-booking-party]');
     var list = form.querySelector('[data-booking-slot-list]');
     var status = form.querySelector('[data-booking-status]');
     var endpoint = controls.getAttribute('data-availability-url');
@@ -544,6 +545,13 @@ function initBooking() {
         // booking is checked against the day the guest is looking at.
         if (hiddenDate) {
             hiddenDate.value = dateInput.value;
+        }
+
+        // The posted form carries the party size too — the server needs it to
+        // seat the booking the guest actually asked for, and it is what the
+        // confirmation card shows back.
+        if (hiddenParty) {
+            hiddenParty.value = partyInput.value;
         }
 
         status.textContent = 'Checking which tables are free…';
@@ -709,6 +717,11 @@ function fillBookingDetails(details, booking) {
 }
 
 function renderSlots(list, slots) {
+    // A refresh can land while the guest is choosing, so remember the slot
+    // they had picked and put it back if it is still on offer.
+    var previous = list.querySelector('input[name="booking_time"]:checked');
+    var keep = previous ? previous.value : null;
+
     while (list.firstChild) {
         list.removeChild(list.firstChild);
     }
@@ -730,6 +743,7 @@ function renderSlots(list, slots) {
         input.name = 'booking_time';
         input.value = slot.time;
         input.required = true;
+        input.checked = slot.time === keep;
 
         var time = document.createElement('span');
         time.className = 'slot-chip__time';
