@@ -705,6 +705,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #12 | `docs/pr11-hash` | `a291039` | Recorded the PR #11 merge commit in the version-control table |
 | #13 | `deploy/railway` | `12336bd` | `Dockerfile`, `railway.json`, env-driven trusted proxies and a MySQL variable fallback, so the site runs as a container on Railway with a managed database |
 | #14 | `docs/tunnel-url` | `cd3dc68` | Pointed the live-site links at the current public address after the tunnel hostname changed |
+| #15 | `docs/railway-live` | `68908a5` | Rewrote the deployment section around the Railway container, moved every live-site link to the permanent URL, and added the deployment guide and variable table to the README |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
