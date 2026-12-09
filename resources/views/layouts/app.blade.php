@@ -7,6 +7,27 @@
     <meta name="theme-color" content="#fbf6ec">
     <title>{{ $title ?? 'Nutmeg & Spice' }} · Nutmeg &amp; Spice</title>
 
+    {{-- Apply a remembered dark choice before the first paint, so the page
+         never flashes light and then switches. A first visit always starts
+         light; the toggle in the navigation is what turns dark on. --}}
+    <script>
+        (function () {
+            var dark = false;
+            try {
+                dark = window.localStorage.getItem('theme') === 'dark';
+            } catch (e) {
+                dark = false;
+            }
+            if (dark) {
+                document.documentElement.setAttribute('data-bs-theme', 'dark');
+            }
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) {
+                meta.setAttribute('content', dark ? '#17130f' : '#fbf6ec');
+            }
+        }());
+    </script>
+
     <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
 
     {{-- Fonts: Fraunces for headings, Inter for everything else. --}}
@@ -35,7 +56,18 @@
             </span>
         </a>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#primaryNav"
+        <button class="theme-toggle ms-auto ms-lg-0 order-lg-last" type="button" data-theme-toggle
+                aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
+            <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg class="theme-toggle__sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="4"/>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+            </svg>
+        </button>
+
+        <button class="navbar-toggler ms-auto" type="button" data-bs-toggle="collapse" data-bs-target="#primaryNav"
                 aria-controls="primaryNav" aria-expanded="false" aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
