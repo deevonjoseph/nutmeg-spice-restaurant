@@ -39,7 +39,8 @@ EXPOSE 8080
 ENV PHP_CLI_SERVER_WORKERS=4
 
 # On boot: wait for MySQL, migrate, seed the demo data (the seeders are
-# idempotent, so re-running is safe), then serve. Railway injects $PORT.
+# idempotent, so re-running is safe), then serve. The host injects $PORT
+# (Railway and Render both do).
 CMD ["sh", "-c", "set -e; \
   n=0; until php artisan migrate --force; do \
     n=$((n + 1)); \
