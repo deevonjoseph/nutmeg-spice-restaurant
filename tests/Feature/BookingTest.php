@@ -95,6 +95,7 @@ class BookingTest extends TestCase
         $this->assertSame('18:00', $booking->booking_time);
         $this->assertSame(4, $booking->party_size);
         $this->assertSame(Booking::STATUS_PENDING, $booking->status);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $booking->reference);
     }
 
     public function test_the_ajax_booking_answers_with_the_confirmation_details(): void
@@ -104,16 +105,59 @@ class BookingTest extends TestCase
 
         // The booking form is answered in the background for the confirmation
         // card, so the response carries both the sentence and its details.
-        $this->postJson('/book', $this->payload(['booking_date' => $date, 'party_size' => 4]))
+        $response = $this->postJson('/book', $this->payload(['booking_date' => $date, 'party_size' => 4]))
             ->assertCreated()
-            ->assertJsonStructure(['status', 'booking' => ['name', 'seats', 'time', 'date', 'party_size']])
+            ->assertJsonStructure(['status', 'booking' => ['reference', 'reference_label', 'name', 'seats', 'time', 'date', 'party_size']])
             ->assertJsonPath('booking.name', 'Karen Felix')
             ->assertJsonPath('booking.seats', 'Table for 4')
             ->assertJsonPath('booking.party_size', 4)
             ->assertJsonPath('booking.time', '6:00 PM')
             ->assertJsonPath('booking.date', CarbonImmutable::parse($date)->format('D j M Y'));
 
+        // The code is the guest's id at the door, so it must be a real,
+        // read-aloud six-digit reference rather than the row id.
+        $reference = $response->json('booking.reference');
+
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $reference);
+        $this->assertSame(trim(chunk_split($reference, 3, ' ')), $response->json('booking.reference_label'));
+
         $this->assertDatabaseCount('bookings', 1);
+        $this->assertSame($reference, Booking::firstOrFail()->reference);
+    }
+
+    public function test_every_booking_gets_a_unique_six_digit_code(): void
+    {
+        $first = Booking::factory()->create();
+        $second = Booking::factory()->create();
+
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $first->reference);
+        $this->assertMatchesRegularExpression('/^\d{6}$/', $second->reference);
+        $this->assertNotSame($first->reference, $second->reference);
+        $this->assertSame(trim(chunk_split($first->reference, 3, ' ')), $first->referenceLabel());
+    }
+
+    public function test_the_plain_post_confirmation_carries_the_booking_code(): void
+    {
+        $this->room();
+
+        // With scripting off the page reloads and the flash message is the
+        // only place the guest ever sees the code, so it has to be in there.
+        $this->post('/book', $this->payload())
+            ->assertRedirect()
+            ->assertSessionHas('status', function (string $status): bool {
+                return str_contains($status, Booking::firstOrFail()->referenceLabel());
+            });
+    }
+
+    public function test_the_admin_book_shows_the_booking_code(): void
+    {
+        $booking = Booking::factory()->create(['name' => 'Dwayne Charles']);
+
+        $this->actingAs($this->admin())
+            ->get('/admin/bookings')
+            ->assertOk()
+            ->assertSee('Dwayne Charles')
+            ->assertSee($booking->referenceLabel());
     }
 
     public function test_the_booking_form_posts_the_party_size_with_the_slot(): void

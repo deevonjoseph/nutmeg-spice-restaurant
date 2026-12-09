@@ -607,6 +607,8 @@ function initBookingConfirmation(form, refresh) {
     var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
     var message = modalEl.querySelector('[data-booking-modal-message]');
     var details = modalEl.querySelector('[data-booking-modal-details]');
+    var codeBlock = modalEl.querySelector('[data-booking-modal-code]');
+    var codeValue = modalEl.querySelector('[data-booking-modal-code-value]');
     var status = form.querySelector('[data-booking-status]');
     var submit = form.querySelector('button[type="submit"]');
 
@@ -639,6 +641,17 @@ function initBookingConfirmation(form, refresh) {
             .done(function (response) {
                 if (message && response.status) {
                     message.textContent = response.status;
+                }
+
+                // The code is the guest's id at the door, so it gets its own
+                // block rather than one line among the reservation details.
+                if (codeBlock && codeValue) {
+                    if (response.booking && response.booking.reference_label) {
+                        codeValue.textContent = response.booking.reference_label;
+                        codeBlock.hidden = false;
+                    } else {
+                        codeBlock.hidden = true;
+                    }
                 }
 
                 fillBookingDetails(details, response.booking);

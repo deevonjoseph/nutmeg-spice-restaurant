@@ -1636,6 +1636,47 @@ img {
     color: var(--ink-soft);
 }
 
+/* The code the guest reads out at the door. It sits between the message and
+   the details, and is the one thing on the card worth memorising. */
+.booking-modal__code {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    margin: 0 auto 1.25rem;
+    padding: 0.55rem 1.25rem;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+}
+
+.booking-modal__code-label {
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+}
+
+.booking-modal__code strong {
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    letter-spacing: 0.12em;
+    line-height: 1.15;
+}
+
+/* The same code wherever a booking is listed for staff. */
+.booking-code {
+    display: inline-block;
+    padding: 0.12rem 0.5rem;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+}
+
 /* The reservation held out as a small definition list, when the server sends
    the details back with the confirmation. */
 .booking-modal__details {

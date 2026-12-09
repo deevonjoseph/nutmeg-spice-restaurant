@@ -174,9 +174,11 @@
                     <h3 class="info-panel__subhead">Good to know</h3>
                     <p class="body-text">
                         Your request is held as <strong>pending</strong> until the
-                        kitchen confirms it by email. Need to change something?
-                        Reply to that email or
-                        <a href="{{ route('contact') }}">send us a note</a>.
+                        kitchen confirms it. When you arrive, show the
+                        <strong>booking code</strong> from your confirmation — it is how
+                        the host finds your table. Need to change something?
+                        <a href="{{ route('contact') }}">Send us a note</a> or call the
+                        number below.
                     </p>
 
                     <address class="info-panel__block mt-3">
@@ -209,7 +211,15 @@
                 <h2 class="booking-modal__title" id="bookingConfirmedTitle">Table requested</h2>
 
                 <p class="body-text booking-modal__message" data-booking-modal-message>
-                    Thank you — your table is requested and the kitchen will confirm it by email.
+                    Thank you — your table is requested. Show your booking code when you arrive
+                    and we will take you to your table.
+                </p>
+
+                {{-- The code is filled in by js/app.js from the server's answer.
+                     With scripting off the flash message carries the same code. --}}
+                <p class="booking-modal__code" data-booking-modal-code hidden>
+                    <span class="booking-modal__code-label">Booking code</span>
+                    <strong data-booking-modal-code-value>000 000</strong>
                 </p>
 
                 <dl class="booking-modal__details" data-booking-modal-details hidden></dl>

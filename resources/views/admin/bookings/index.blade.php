@@ -53,6 +53,7 @@
                         <thead>
                             <tr>
                                 <th scope="col">When</th>
+                                <th scope="col">Code</th>
                                 <th scope="col">Guest</th>
                                 <th scope="col">Party</th>
                                 <th scope="col">Notes</th>
@@ -66,6 +67,13 @@
                                     <td>
                                         <strong>{{ $booking->booking_date->format('D j M Y') }}</strong>
                                         <span class="admin-table__hint">{{ $booking->formattedTime() }}</span>
+                                    </td>
+                                    <td>
+                                        @if ($booking->reference)
+                                            <span class="booking-code">{{ $booking->referenceLabel() }}</span>
+                                        @else
+                                            <span class="admin-table__hint">—</span>
+                                        @endif
                                     </td>
                                     <td>
                                         {{ $booking->name }}

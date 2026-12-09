@@ -106,6 +106,8 @@
                             {{ $booking->formattedTime() }}
                             <span aria-hidden="true">·</span>
                             {{ $booking->seatsLabel() }}
+                            <span aria-hidden="true">·</span>
+                            <span class="booking-code">{{ $booking->referenceLabel() }}</span>
                         </p>
                         <h3 class="admin-message__subject">{{ $booking->name }}</h3>
                     </div>
