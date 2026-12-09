@@ -29,6 +29,7 @@
 |  20. Responsive rules for the page components
 |  21. Dashboard
 |  22. Booking
+|  23. Booking confirmation card
 */
 
 /* 1. Design tokens ------------------------------------------------------- */
@@ -1600,4 +1601,65 @@ img {
 .pill--muted {
     background: #ece4d5;
     color: var(--ink-soft);
+}
+
+/* 23. Booking confirmation card ------------------------------------------ */
+
+/* The card a guest sees the moment their table is requested, opened by
+   js/app.js. It is a plain Bootstrap modal underneath, restyled to match the
+   site's own materials. */
+.booking-modal .modal-content {
+    border: 0;
+    border-radius: calc(var(--radius) + 4px);
+    box-shadow: 0 24px 60px rgba(30, 23, 18, 0.3);
+}
+
+.booking-modal__mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    margin-bottom: 1rem;
+    background: var(--spice);
+    border-radius: 50%;
+    color: #fff;
+}
+
+.booking-modal__title {
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.5rem, 4vw, 1.9rem);
+}
+
+.booking-modal__message {
+    margin-bottom: 1.25rem;
+    color: var(--ink-soft);
+}
+
+/* The reservation held out as a small definition list, when the server sends
+   the details back with the confirmation. */
+.booking-modal__details {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.35rem 1rem;
+    max-width: 22rem;
+    margin: 0 auto 1.5rem;
+    padding: 1rem 1.25rem;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    text-align: left;
+}
+
+.booking-modal__details dt {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.booking-modal__details dd {
+    margin: 0;
+    font-weight: 600;
 }

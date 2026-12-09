@@ -152,8 +152,20 @@ class BookingController extends Controller
             .' is requested for '.$booking->formattedTime().' on '
             .$booking->booking_date->format('D j M').'. We will confirm it by email.';
 
+        // The booking form is answered in the background when scripting is on,
+        // so the guest sees the confirmation card without the page moving. The
+        // details travel beside the sentence so the card can lay them out.
         if ($request->expectsJson()) {
-            return response()->json(['status' => $summary], 201);
+            return response()->json([
+                'status' => $summary,
+                'booking' => [
+                    'name' => $booking->name,
+                    'seats' => $booking->seatsLabel(),
+                    'time' => $booking->formattedTime(),
+                    'date' => $booking->booking_date->format('D j M Y'),
+                    'party_size' => $booking->party_size,
+                ],
+            ], 201);
         }
 
         return redirect()

@@ -187,4 +187,35 @@
         </div>
     </div>
 </section>
+
+{{-- The confirmation a guest sees the moment a table is requested. The Ajax
+     handler in js/app.js fills in the message and the details and opens it;
+     with scripting off the page reloads and the flash message at the top of
+     the page does the same job. --}}
+<div class="modal fade booking-modal" id="bookingConfirmed" tabindex="-1"
+     aria-labelledby="bookingConfirmedTitle" aria-hidden="true" data-booking-modal>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body p-4 p-sm-5 text-center">
+                <span class="booking-modal__mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="30" height="30" fill="none"
+                         stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                         stroke-linejoin="round">
+                        <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                </span>
+
+                <h2 class="booking-modal__title" id="bookingConfirmedTitle">Table requested</h2>
+
+                <p class="body-text booking-modal__message" data-booking-modal-message>
+                    Thank you — your table is requested and the kitchen will confirm it by email.
+                </p>
+
+                <dl class="booking-modal__details" data-booking-modal-details hidden></dl>
+
+                <button type="button" class="btn btn-spice btn-lg mt-2" data-bs-dismiss="modal">Done</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection

@@ -154,6 +154,30 @@ r = await call('POST', '/book', {
 });
 check('a guest can request a table', r.status === 302, `status ${r.status}`);
 
+// The booking form is normally answered in the background, and the response
+// opens the confirmation card. The Ajax contract is checked against the live
+// server here too. This second row is cleaned up with the plain one below.
+const bookingAjaxName = `Smoke Ajax Booking ${stamp}`;
+r = await call('POST', '/book', {
+  headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+  body: {
+    _token: bookToken, name: bookingAjaxName, email: `smoke-booking-ajax-${stamp}@example.com`,
+    phone: '+1 (473) 440-0000', booking_date: bookingDate,
+    booking_time: bookingSlots?.[1]?.time ?? bookingSlots?.[0]?.time,
+    party_size: '2', notes: 'Created by the automated smoke test.',
+  },
+});
+let bookingJson = null;
+try { bookingJson = JSON.parse(r.text); } catch {}
+check('the ajax booking answers with json', r.status === 201, `status ${r.status}`);
+check('the confirmation carries the reservation details',
+  bookingJson?.booking?.name === bookingAjaxName
+    && bookingJson?.booking?.seats === 'Table for 2'
+    && typeof bookingJson?.booking?.time === 'string'
+    && typeof bookingJson?.booking?.date === 'string'
+    && /Thank you/.test(bookingJson?.status ?? ''),
+  'name, seats, time, date and the sentence');
+
 // 3. Every page loads once signed in
 r = await call('POST', '/login', { body: { _token: token(loginHtml), ...ADMIN } });
 check('admin signs in', r.status === 302, `status ${r.status}`);
@@ -240,35 +264,44 @@ for (let round = 1; round <= 4 && !cleaned; round++) {
 
 check('test messages are cleaned up', cleaned, `created 2, saw ${seen}`);
 
-// The reservation the guest made in step 2 is sitting in the owner's book.
-// Read across a few pages so a busy book cannot hide the row, then delete it
-// and confirm it is gone — the demo book is left as it was found.
+// The reservations the guest made in step 2 are sitting in the owner's book.
+// Read across a few pages so a busy book cannot hide a row, delete each, and
+// confirm they are gone — the demo book is left as it was found.
 r = await call('GET', `/admin/bookings?view=all&probe=${stamp}`);
 check('reservation book loads', r.status === 200 && r.text.includes('The reservation book'), `status ${r.status}`);
-check('the guest booking appears in the book', r.text.includes(bookingName));
+check('the guest bookings appear in the book',
+  r.text.includes(bookingName) && r.text.includes(bookingAjaxName));
 
-let bookingId = null;
-for (let pageNo = 1; pageNo <= 3 && !bookingId; pageNo++) {
-  const page = await call('GET', `/admin/bookings?view=all&probe=${stamp}-${pageNo}`);
-  const start = page.text.indexOf(bookingName);
-  if (start >= 0) {
-    bookingId = /\/admin\/bookings\/(\d+)\/status/.exec(page.text.slice(start))?.[1];
-    r = page;
+const deleteBooking = async (name) => {
+  let id = null;
+  let page = r;
+  for (let pageNo = 1; pageNo <= 3 && !id; pageNo++) {
+    page = await call('GET', `/admin/bookings?view=all&probe=${stamp}-${pageNo}`);
+    const start = page.text.indexOf(name);
+    if (start >= 0) {
+      id = /\/admin\/bookings\/(\d+)\/status/.exec(page.text.slice(start))?.[1];
+    }
   }
-}
-check('the booking has a management action', !!bookingId);
 
-if (bookingId) {
-  await call('POST', `/admin/bookings/${bookingId}`, { body: { _token: token(r.text), _method: 'DELETE' } });
-}
+  if (id) {
+    await call('POST', `/admin/bookings/${id}`, { body: { _token: token(page.text), _method: 'DELETE' } });
+  }
+
+  return !!id;
+};
+
+const deletedPlain = await deleteBooking(bookingName);
+const deletedAjax = await deleteBooking(bookingAjaxName);
+check('both bookings have a management action', deletedPlain && deletedAjax);
 
 // The delete leaves a confirmation flash carrying the guest's name, and the
 // next GET renders it. Read once to spend the flash, then read again to check
-// the row is really gone rather than the flash wording it back in.
+// the rows are really gone rather than the flash wording them back in.
 await call('GET', `/admin/bookings?view=all&consume=${stamp}`);
 
 r = await call('GET', `/admin/bookings?view=all&probe=${stamp}-verify`);
-check('the test booking is cleaned up', !r.text.includes(bookingName));
+check('the test bookings are cleaned up',
+  !r.text.includes(bookingName) && !r.text.includes(bookingAjaxName));
 
 // 6. Menu CRUD round-trip, cleaned up afterwards
 const dishName = `Smoke Dish ${stamp}`;

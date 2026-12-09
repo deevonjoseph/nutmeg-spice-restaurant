@@ -48,7 +48,7 @@ made on the public page lands in the database and appears in the owner's reserva
 | 2 | A working login system that visitors must pass through | § 4.6, § 6.2 — `auth` middleware, `redirectGuestsTo('/login')` |
 | 3 | A contact form that stores messages in MySQL | § 5, § 6.2 — `messages` table, `ContactController` |
 | 4 | A responsive, accessible design with transitions, tooltips and alt text | § 4.3, § 4.4 |
-| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 12 features |
+| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 13 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
 | 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
@@ -159,7 +159,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 1,603 lines) organised into 22
+The design is hand-written CSS in one file (`public/css/app.css`, 1,665 lines) organised into 23
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -282,7 +282,7 @@ scroll horizontally (measured inside the page, and again through the published a
 
 ### 4.5 JavaScript interactivity
 
-`public/js/app.js` is organised into twelve numbered sections, each in its own function or guarded
+`public/js/app.js` is organised into thirteen numbered sections, each in its own function or guarded
 block so it only runs where its markup exists:
 
 1. **Tooltips** — the opening-hours badge explains itself on hover and focus.
@@ -311,6 +311,11 @@ block so it only runs where its markup exists:
     `/book/availability` which seatings can still take that party and redraws the list, updating the
     hidden field the second form submits. With scripting off the first form reloads the page and the
     server renders the same list.
+13. **Booking confirmation card** — the booking form is posted in the background with jQuery, the
+    server answers with the reserved table's details, and a card opens over the page carrying the
+    date, time and party size, so the guest sees a clear confirmation without the page moving. With
+    scripting off the same form posts normally and the flash message at the top of the page says the
+    same thing.
 
 One further behaviour comes from Bootstrap and is credited as such rather than reimplemented: the
 mobile navigation menu (Bootstrap's collapse component, which manages `aria-expanded`).
@@ -418,9 +423,9 @@ Counts at the end of the project:
 | Models | 5 | ~271 |
 | Migrations | 5 project + 3 framework | ~324 |
 | Views | 15 | ~1,575 |
-| CSS | 1 | 1,603 |
-| JavaScript | 1 | 619 |
-| Tests | 4 | ~610 |
+| CSS | 1 | 1,665 |
+| JavaScript | 1 | 747 |
+| Tests | 4 | ~641 |
 
 ---
 
@@ -599,7 +604,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **33 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **35 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -608,7 +613,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **34 passed, 136 assertions**.
+`php artisan test` → **35 passed, 151 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -639,6 +644,7 @@ Three layers, from cheapest to most realistic:
 | AdminDashboard | an admin can delete a dish | row gone |
 | Booking | the booking page is open without an account | `/book` → 200 for a guest, with no redirect to login |
 | Booking | a guest can reserve a table | the row is stored with status `pending` |
+| Booking | the Ajax booking answers with the confirmation details | 201 carrying the sentence and the reserved name, seats, time, date and party size for the card |
 | Booking | availability offers only times that can seat the party | a party bigger than the seats left is not offered that slot |
 | Booking | a slot cannot be overbooked | a second booking that would push a seating past capacity is refused |
 | Booking | cancelling a booking frees its seats | a cancelled row stops counting against its slot |
@@ -660,10 +666,12 @@ both as a plain POST and as Ajax, the dashboard, the inbox, a full menu CRUD rou
 appears on the public menu → edit to hidden → delete → gone), the member's 403, and the four static
 assets. It also takes the reservation journey the way a real guest does, **before** signing in — the
 booking page loads without an account, the availability endpoint returns only times that can seat the
-party, a booking is stored, the owner confirms it in the reservation book, and the row is deleted
-again — which is what proves the one public page really is public.
+party, a booking is stored as a plain POST and a second one as the Ajax call that fills the
+confirmation card (checking the 201 carries the guest's name, seats, time and date), the owner's book
+is read for both rows and deletes them, and the page is re-read to prove they are gone — which is what
+proves the one public page really is public.
 
-It deletes the messages, the dish and the reservation it creates, so the demo data is untouched — and
+It deletes the messages, the dish and the reservations it creates, so the demo data is untouched — and
 it proves it: after deleting, it re-reads the inbox and the reservation book and passes only once the
 rows it created are gone. Its own messages are found by their unique subject rather than their email,
 because a proxy in front of the site rewrites addresses in the HTML (the bug in § 6.5); its own
@@ -689,6 +697,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Inbox | Read/unread toggle, pagination, delete confirm — and the confirm dialog cancelling the submit |
 | Menu management | Create, edit, hide, delete; invalid price and section refused with messages under the fields |
 | Booking page | Open as a guest; changing the date or party size redraws the availability list; a full slot is absent; a closed day offers nothing; an out-of-window date is refused; server-drawn list checked with JavaScript off |
+| Booking confirmation | Submitting a request opens the confirmation card with the reserved date, time and party size; the page does not reload; with JavaScript off the same form posts normally and the flash alert confirms |
 | Overbooking | Two browsers on the same last table; the second submission is refused, the first is kept |
 | Reservation book | Upcoming / past / all tabs, confirm, cancel (the seats reappear on the public list), delete behind a confirm |
 | Roles | Guest → login (except `/book`), member → 403 on the dashboard, admin → everything |
@@ -739,7 +748,7 @@ Steps taken:
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
 container, where it migrated, seeded and passed the full smoke test of the day (the suite has since
-grown to 37 checks — § 6.7). Because Aiven requires
+grown to 39 checks — § 6.7). Because Aiven requires
 TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
 verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
 rather than rewriting config.
@@ -783,12 +792,13 @@ Run against the public URL with the smoke test from § 6.3:
 
 ```
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
-→ 37 checks, 0 failed
+→ 39 checks, 0 failed
 ```
 
 So the login gate, the shared sign-in / create-account screen, the five pages, the database-driven menu,
-both contact-form paths, the public reservation page and its availability endpoint, the dashboard, the
-inbox, the reservation book, the full menu CRUD round-trip and the member's 403 all behave identically
+both contact-form paths, the public reservation page and its availability endpoint, the plain-POST and
+Ajax confirmation paths of the booking form, the dashboard, the inbox, the reservation book, the full
+menu CRUD round-trip and the member's 403 all behave identically
 on the public address — over HTTPS, from the same application code.
 
 During the tunnel phase, one run through the localhost.run fallback in a busy period reported 19
@@ -834,6 +844,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #20 | `docs/pr19-hash` | `c3edb1e` | Recorded the PR #18 and #19 merge commits in this table |
 | #21 | `docs/verify-30` | `68eed7a` | Refreshed the live-verification section to the 30-check smoke run |
 | #22 | `feat/booking` | `14ef812` | Public table reservations with live availability: the booking page, the availability service reading `config/bookings.php`, the owner's reservation book, the `bookings` table, 9 feature tests and a smoke suite grown to 37 checks |
+| #23 | `docs/booking-hash` | `4c723b2` | Recorded the PR #22 merge commit in the version-control table |
+| #24 | `fix/throttle-scopes` | `4f8305f` | Gave each throttled route its own counter, so booking and availability traffic can no longer spend the sign-in allowance (§ 6.5) |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and

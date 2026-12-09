@@ -29,7 +29,7 @@ open to anyone.
 | **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, filtered by section with JavaScript, prices in EC$ |
 | **Gallery** `/gallery` | Six photographs in a grid with an accessible lightbox (keyboard, focus trap, Escape to close) |
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
-| **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table |
+| **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table. Submitting opens a confirmation card with the reserved date, time and party size — and the same form posts normally, with a flash alert, when JavaScript is off |
 | **Login / Register** | Sign in with your own account, or create one on the same page |
 
 ### Owner tools (admin only)
@@ -99,8 +99,8 @@ config/
   bookings.php                  timezone, slot length, capacity, party size, opening windows
 
 public/
-  css/app.css                   1,603 lines, 22 numbered sections
-  js/app.js                     619 lines, 12 features
+  css/app.css                   1,665 lines, 23 numbered sections
+  js/app.js                     747 lines, 13 features
   images/                       25 photographs (see credits below)
 
 resources/views/
@@ -111,7 +111,7 @@ resources/views/
 
 routes/web.php                  30 routes: guest, reservations (public), the gated pages, the admin dashboard
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  4 suites, 33 tests, 128 assertions
+tests/Feature/                  4 suites, 35 tests, 151 assertions
 ```
 
 ---
@@ -146,7 +146,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 33 feature tests, 128 assertions
+php artisan test                    # 35 feature tests, 151 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
@@ -226,6 +226,7 @@ shows the same warning); after that it responds normally.
 - **Every route that writes** validates its input: `Rule::exists('categories','id')` for the section, `Rule::in()` for the photograph, numeric bounds for price and position, length bounds for text.
 - **Two locks on the dashboard**: `auth` sends guests to the login page, `admin` returns 403 to signed-in members. Both are covered by tests.
 - **The reservation page is the one public exception**, and it is documented as such: it reads only the open slots and writes a validated booking. Every field is checked, the party size is bounded, and the chosen slot is re-checked on submit inside a transaction with a row lock, so the last table cannot be sold twice.
+- **Each throttled route names its own counter** (`throttle:5,1,login`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`). Laravel keys an unnamed throttle on the visitor's address rather than the route, so without the name ordinary booking traffic could spend the sign-in allowance and lock a visitor out of the login form.
 - **Session id is regenerated** on sign-in, so a pre-login session cannot be fixed by an attacker.
 - The menu photograph is chosen from a fixed list of files already in `public/images` — there is no upload path, so no user-supplied file can be written to the server.
 - Deleting a menu section that still has dishes fails loudly (`restrictOnDelete`) instead of orphaning them.

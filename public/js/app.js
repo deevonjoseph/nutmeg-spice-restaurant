@@ -18,6 +18,7 @@
 |  10. Contact form over Ajax (jQuery)
 |  11. Confirm before deleting
 |  12. Booking availability
+|  13. Booking confirmation card
 */
 
 document.addEventListener('DOMContentLoaded', function () {
@@ -578,6 +579,133 @@ function initBooking() {
 
     dateInput.addEventListener('change', refresh);
     partyInput.addEventListener('change', refresh);
+
+    initBookingConfirmation(form, refresh);
+}
+
+/* 13. Booking confirmation card -------------------------------------------
+   When scripting is on the request is sent in the background and the answer
+   is shown in a modal, so the guest gets a clear confirmation without the
+   page reloading. The same form still posts normally with scripting off. */
+
+function initBookingConfirmation(form, refresh) {
+    var modalEl = document.querySelector('[data-booking-modal]');
+
+    if (!modalEl || typeof window.jQuery === 'undefined' || !window.bootstrap) {
+        return;
+    }
+
+    var $ = window.jQuery;
+    var modal = window.bootstrap.Modal.getOrCreateInstance(modalEl);
+    var message = modalEl.querySelector('[data-booking-modal-message]');
+    var details = modalEl.querySelector('[data-booking-modal-details]');
+    var status = form.querySelector('[data-booking-status]');
+    var submit = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', function (event) {
+        // The validation in section 2 has already run by now and will have
+        // stopped the submit when a field is wrong, so only take over when
+        // the form is genuinely ready to send.
+        if (!form.checkValidity()) {
+            return;
+        }
+
+        event.preventDefault();
+
+        if (submit) {
+            submit.disabled = true;
+        }
+
+        if (status) {
+            status.classList.remove('text-success');
+            status.textContent = 'Reserving your table…';
+        }
+
+        $.ajax({
+            url: form.action,
+            method: 'POST',
+            data: $(form).serialize(),
+            dataType: 'json',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        })
+            .done(function (response) {
+                if (message && response.status) {
+                    message.textContent = response.status;
+                }
+
+                fillBookingDetails(details, response.booking);
+                modal.show();
+
+                form.reset();
+                form.classList.remove('was-validated');
+
+                if (status) {
+                    status.textContent = '';
+                }
+
+                // The seats just booked are spent, so redraw the free times.
+                if (typeof refresh === 'function') {
+                    refresh();
+                }
+            })
+            .fail(function (xhr) {
+                var text = 'That did not go through. Please try again.';
+
+                if (xhr.status === 422 && xhr.responseJSON && xhr.responseJSON.errors) {
+                    var first = Object.values(xhr.responseJSON.errors)[0];
+                    text = first ? first[0] : text;
+
+                    // A time may have been taken between choosing and sending.
+                    if (typeof refresh === 'function') {
+                        refresh();
+                    }
+                }
+
+                if (status) {
+                    status.textContent = text;
+                }
+            })
+            .always(function () {
+                if (submit) {
+                    submit.disabled = false;
+                }
+            });
+    });
+}
+
+/* Lay the reservation details out inside the confirmation card. The values
+   come from the server as plain text and go in as text, never as HTML. */
+function fillBookingDetails(details, booking) {
+    if (!details || !booking) {
+        return;
+    }
+
+    while (details.firstChild) {
+        details.removeChild(details.firstChild);
+    }
+
+    var rows = [
+        ['When', booking.date],
+        ['Time', booking.time],
+        ['Party', booking.seats],
+    ];
+
+    rows.forEach(function (row) {
+        if (!row[1]) {
+            return;
+        }
+
+        var term = document.createElement('dt');
+        term.textContent = row[0];
+
+        var value = document.createElement('dd');
+        value.textContent = row[1];
+
+        details.appendChild(term);
+        details.appendChild(value);
+    });
+
+    details.hidden = details.childElementCount === 0;
 }
 
 function renderSlots(list, slots) {
