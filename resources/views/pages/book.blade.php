@@ -68,6 +68,7 @@
                             @csrf
 
                             <input type="hidden" name="booking_date" value="{{ $date }}" data-booking-date>
+                            <input type="hidden" name="party_size" value="{{ $partySize }}" data-booking-party>
 
                             <fieldset class="booking-slots">
                                 <legend class="form-label">Choose a time</legend>

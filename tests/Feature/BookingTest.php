@@ -116,6 +116,21 @@ class BookingTest extends TestCase
         $this->assertDatabaseCount('bookings', 1);
     }
 
+    public function test_the_booking_form_posts_the_party_size_with_the_slot(): void
+    {
+        $this->room();
+
+        // A browser submits only the fields the form renders. The party size
+        // used to live on the availability picker but was never carried into
+        // the posted form, so every real reservation came back as "party size
+        // is required" while the smoke test passed only because it added the
+        // field by hand. The form must post it beside the date and the time.
+        $this->get('/book?booking_date='.$this->tomorrow().'&party_size=4')
+            ->assertOk()
+            ->assertSee('type="hidden" name="booking_date"', false)
+            ->assertSee('type="hidden" name="party_size" value="4"', false);
+    }
+
     public function test_availability_offers_only_times_that_can_seat_the_party(): void
     {
         $this->room();
