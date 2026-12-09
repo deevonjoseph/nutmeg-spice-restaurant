@@ -3,7 +3,7 @@
 A full-stack restaurant website for a fictional Grenadian kitchen on the Carenage in St. George's.
 Built with Laravel 13 and MySQL for the Web Design final project (2026).
 
-**Live site:** https://conventions-modelling-kijiji-blend.trycloudflare.com
+**Live site:** https://guestbook-enlarge-settings-float.trycloudflare.com
 
 | Demo account | Email | Password |
 | --- | --- | --- |
@@ -135,7 +135,7 @@ php artisan serve        # or point Apache at the public/ directory
 ```bash
 php artisan test                    # 20 feature tests, 80 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
-BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
 ```
 
 The smoke test creates a message and a dish, then removes them again and re-reads the inbox to prove

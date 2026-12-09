@@ -9,7 +9,7 @@ menu and a contact form that stores messages.
 
 | | |
 | --- | --- |
-| **Live site** | https://conventions-modelling-kijiji-blend.trycloudflare.com |
+| **Live site** | https://guestbook-enlarge-settings-float.trycloudflare.com |
 | **Source code** | https://github.com/deevonjoseph/nutmeg-spice-restaurant |
 | **Framework** | Laravel 13.45.0 on PHP 8.5.12 |
 | **Database** | MariaDB 10.11.16 (`nutmeg_spice`) |
@@ -571,7 +571,7 @@ addresses in the HTML (the bug in § 6.5).
 The same script takes a `BASE_URL`, which is how the hosted site is verified:
 
 ```bash
-BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
 ```
 
 ### 6.4 Manual and browser testing
@@ -646,7 +646,7 @@ made it unusable as the published link. Retrying Cloudflare shortly afterwards p
 successfully, and that is the address below: a fresh Quick Tunnel, running against the same local
 Apache server on port 8080.
 
-**Hosted URL:** https://conventions-modelling-kijiji-blend.trycloudflare.com
+**Hosted URL:** https://guestbook-enlarge-settings-float.trycloudflare.com
 
 Two honest limitations, both of which belong in the record:
 
@@ -673,7 +673,7 @@ silently do nothing.
 Run against the public URL with the smoke test from § 6.3:
 
 ```
-BASE_URL=https://conventions-modelling-kijiji-blend.trycloudflare.com node scripts/smoke-test.mjs
+BASE_URL=https://guestbook-enlarge-settings-float.trycloudflare.com node scripts/smoke-test.mjs
 → 29 checks, 0 failed
 ```
 
