@@ -161,7 +161,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 2,004 lines) organised into 25
+The design is hand-written CSS in one file (`public/css/app.css`, 2,035 lines) organised into 25
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -458,10 +458,10 @@ Counts at the end of the project:
 | Controllers | 15 | ~1,078 |
 | Models | 5 | ~354 |
 | Migrations | 7 project + 3 framework | ~404 |
-| Views | 21 | ~2,394 |
-| CSS | 1 | 2,004 |
+| Views | 21 | ~2,396 |
+| CSS | 1 | 2,035 |
 | JavaScript | 1 | 826 |
-| Tests | 5 | ~956 |
+| Tests | 6 | ~1,004 |
 
 ---
 
@@ -644,7 +644,7 @@ messages and three users at the end — every row a test created was deleted aga
 
 Three layers, from cheapest to most realistic:
 
-1. **54 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **57 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -653,7 +653,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **54 passed, 231 assertions**.
+`php artisan test` → **57 passed, 237 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -711,6 +711,9 @@ Three layers, from cheapest to most realistic:
 | StaffConsole | an outside address registers as a member | `guest@example.com` → `ROLE_MEMBER` |
 | StaffConsole | a staff sign-in lands on the service board | `/login` → `/staff` |
 | StaffConsole | the role for an address follows the configured domain | case-insensitive match, `notnutmegspice.gd` refused, blank domain disables the rule |
+| AssetVersioning | the stylesheet and script carry a content hash | the layout points at `css/app.css` and `js/app.js` with each file's own digest in the query string |
+| AssetVersioning | the hash follows the file, not the request | two renders agree, and the value is the file's md5, not anything time-based |
+| AssetVersioning | a missing asset still produces a usable URL | an unknown path falls back to a plain `asset()` URL instead of breaking the page |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -782,6 +785,10 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Adding a booking check to the smoke test pushed the login form into a 429 | Every throttled route used Laravel's unnamed form (`throttle:5,1`), whose counter is keyed on the visitor's address rather than the route — so booking and availability traffic shared the sign-in allowance of five | Gave each route its own named counter (`throttle:5,1,login`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`) and added a test that six calendar checks leave the login form able to refuse a password |
 | The extended smoke suite passed once, then failed on its second sign-in | The suite now signs in five times (guest booking, admin, member, staff, and a wrong password), which sits exactly on the `throttle:5,1,login` cap; a second run inside the same minute, or a shared office address, was refused before the suite ever reached the new checks | Raised the sign-in allowance to **ten a minute** (`throttle:10,1,login`) — still far below a password-guessing run, but enough to leave room for a retry and for the suite |
 | The service board's 86 test asserted the wrong text | It looked for the dish name in the public menu after hiding it, but the console's own flash note still names the dish on the same page | Asserted the rendered list line — `Showing all 0 dishes.` — rather than the dish name |
+| A guest on the hosted site reported **no confirmation card** after "Request this table" | The layout linked `css/app.css` and `js/app.js` with no version in the URL, so the browser kept the pre-feature script from its cache and the Ajax handler that fills the card never ran — even though the code was deployed | Serve both files with a content hash in the URL (`app/Support/AssetUrl.php`), so a changed file is a new URL and cannot be missed; three feature tests cover it |
+| The booking controls wrapped the button onto its own line below desktop | The three fields split into 5 / 5 / 2 columns, leaving the button far too little room | Re-balanced the grid (5 / 3 / 4), so date, party size and the button share a row until the small breakpoint |
+| The staff and owner reservation books squeezed the guest's note to a sliver | The six-digit code column pushed the table past its container, and the flexible note column collapsed to make room | Gave the bookings table a minimum width inside a scrolling wrapper, so notes keep their room |
+| The dark theme's outline buttons kept a near-black label on a dark ground | Bootstrap's `.btn-outline-dark` sets `color` through its own custom property, so the site's dark palette never reached it | Overrode the button's colour and border under `[data-bs-theme="dark"]` in `css/app.css` |
 
 ### 6.6 Deployment
 
@@ -792,7 +799,9 @@ carries PHP 8.5 with the extensions Laravel and MySQL need (`pdo_mysql`, `mbstri
 and the locked Composer dependencies. On boot it waits for MySQL, runs the migrations, seeds the demo
 data — the seeders are idempotent, so a restart does not duplicate rows — and serves the application
 on the port Render assigns. No Node build is required, because the layout loads Bootstrap and jQuery
-from a CDN and uses the committed `public/css/app.css` and `public/js/app.js`.
+from a CDN and uses the committed `public/css/app.css` and `public/js/app.js`, each served with a
+content hash in its URL so a deploy can never leave a browser running a stale stylesheet or script
+(§ 6.5).
 
 Steps taken:
 
@@ -878,6 +887,13 @@ reservation book, then cancelled so its seats returned to the public list. The p
 real browser at desktop and phone widths with zero console errors, no horizontal overflow, and the
 stylesheet, jQuery and webfonts all loading over HTTPS.
 
+The **confirmation card** was re-proved on the hosted address after the stale-asset fix, on the
+browser the report was written from: a real booking submitted over Ajax opened the card with a live
+six-digit code ("Your booking code is 218 380"), and the row was then deleted from the owner's book so
+the demo data was untouched. The served HTML carries versioned asset URLs
+(`css/app.css?v=aee498a1f0`, `js/app.js?v=8f503c8b1f`), so a browser that had cached the earlier
+script now loads the current one — which is the whole point of the fix.
+
 ### 6.8 Version control
 
 Each phase was built on its own branch and merged through a pull request with a written description
@@ -919,6 +935,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #31 | `docs/phase1-2-features` | `da67e9b` | Recorded the reservation's six-digit booking code and the light / dark switch in this report and the README |
 | #32 | `feat/staff-console` | `32ad4e6` | The **service board** — a second signed-in interface for the restaurant's own team (today's covers, the reservation book with a six-digit code lookup for the table a guest shows at the door, the "86" board, and the inbox with read and replied flags), gated by a company-email rule in `config/staff.php`, with 14 feature tests and a smoke suite grown to 48 checks |
 | #33 | `docs/phase3-features` | `84e2ec9` | Recorded the service board and the company-email rule in this report and the README, and switched `bootstrap/app.php` to imported middleware names so Pint passes |
+| #34 | `docs/pr33-hash` | `f372207` | Recorded the PR #33 merge commit in the version-control table |
+| #35 | `fix/ux-pass` | `82356e2` | Stop stale caches hiding shipped features — the site's own stylesheet and script are now served with a content hash in the URL (`app/Support/AssetUrl.php`, three tests) — and tidy the booking row, the reservation books' note column and the dark-theme outline buttons |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
