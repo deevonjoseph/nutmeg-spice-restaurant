@@ -925,9 +925,16 @@ card with a live six-digit code ("Your booking code is 277 286"). Signing in as 
 `/my-bookings` listed the same table under **Coming up**, matched to the address they signed in with.
 Both that row and an earlier probe row were then deleted from the owner's book, so the demo data was
 left as it was found. The served HTML carries versioned asset URLs
-(`css/app.css?v=fc995015e6`, `js/app.js?v=48a46eadc6`) and serves jQuery and Bootstrap from the site's
+(`css/app.css?v=bded21466b`, `js/app.js?v=48a46eadc6`) and serves jQuery and Bootstrap from the site's
 own `public/vendor` folder — so a browser that had cached an earlier script now loads the current one,
 and a CDN outage cannot strip the scripts behind the menus, the card and the alerts.
+
+After the error pages merged (PR #45) the site was redeployed to the head of `main` and the two new
+behaviours were re-checked on the hosted address rather than assumed: a deliberately wrong address
+answered **404** with the site's own shell — the brand, the light/dark switch and the footer, and the
+title "Page not found · Nutmeg & Spice" — instead of the framework's bare page, and the full smoke
+test passed again on the public URL (`BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs`
+→ 48 checks, 0 failed) against the newly deployed code.
 
 ### 6.8 Version control
 
