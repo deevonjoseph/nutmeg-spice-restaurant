@@ -144,7 +144,7 @@ config/
 public/
   css/app.css                   2,186 lines, 27 numbered sections
   js/app.js                     861 lines, 14 features
-  images/                       25 photographs (see credits below) plus the tab icon — the logo, rasterised
+  images/                       25 photographs (see credits below) plus the tab icon — the logo, cut to a circle
   vendor/                       pinned jQuery 3.7.1 and Bootstrap 5.3.3 (css + js)
 
 resources/views/
@@ -318,8 +318,9 @@ cooked in coconut milk (its defining ingredient) and Mauby uses a picture of the
 is brewed from. Showing the ingredients is honest; showing a different dish would not be.
 
 The tab icon — `favicon-32.png`, `favicon.png` and `apple-touch-icon.png` — is `logo-nutmeg.jpg`
-rasterised to the sizes a browser tab and a phone home screen ask for, so the one credit above covers
-it too.
+cut into a circle and rasterised to the sizes a browser tab and a phone home screen ask for, so the
+one credit above covers it too. The two tab PNGs have a transparent background outside the circle;
+the larger phone icon sits on the site's cream so a home screen never shows black corners.
 
 ---
 
