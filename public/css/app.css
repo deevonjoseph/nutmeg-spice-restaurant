@@ -1400,6 +1400,14 @@ img {
     color: var(--ink-soft);
 }
 
+/* The reservations table carries seven columns. Left to fit a narrow screen it
+   steals the width from the notes column, which then reads as a ribbon one
+   word wide. A floor on the width keeps every column legible and lets the
+   .table-responsive wrapper scroll sideways instead. */
+.admin-table--bookings {
+    min-width: 860px;
+}
+
 .pill {
     display: inline-block;
     padding: 0.15rem 0.55rem;
@@ -1463,6 +1471,12 @@ img {
 /* Step one: the date and party picker. */
 .booking-controls {
     margin-bottom: 0.25rem;
+}
+
+/* "Check times" reads as one word group; the grid column is sized so it never
+   has to break across lines. */
+.booking-controls [data-booking-check] {
+    white-space: nowrap;
 }
 
 .booking-divider {
@@ -1825,6 +1839,23 @@ img {
 [data-bs-theme="dark"] .btn-spice:focus {
     background-color: #8f3414;
     border-color: #8f3414;
+}
+
+/* Bootstrap's outline-dark keeps its near-black text and border in every
+   colour mode, so on the dark page it would be ink on ink. Repoint it at the
+   light text colour: the hero's "Book a table", the sign-out button and the
+   admin table actions all use it. */
+[data-bs-theme="dark"] .btn-outline-dark {
+    --bs-btn-color: var(--ink);
+    --bs-btn-border-color: rgba(243, 235, 221, 0.45);
+    --bs-btn-hover-color: #17130f;
+    --bs-btn-hover-bg: var(--ink);
+    --bs-btn-hover-border-color: var(--ink);
+    --bs-btn-active-color: #17130f;
+    --bs-btn-active-bg: var(--ink);
+    --bs-btn-active-border-color: var(--ink);
+    --bs-btn-disabled-color: rgba(243, 235, 221, 0.4);
+    --bs-btn-disabled-border-color: rgba(243, 235, 221, 0.25);
 }
 
 /* The overview badge sits on a light active chip, so its label stays dark. */

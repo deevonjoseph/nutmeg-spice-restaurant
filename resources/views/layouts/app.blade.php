@@ -38,7 +38,9 @@
     {{-- Bootstrap supplies the grid and the components; the identity comes
          from css/app.css, which is loaded afterwards so it can override. --}}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    {{-- The site's own stylesheet and script carry a content hash so a deploy
+         that changes them cannot be masked by a browser's cached copy. --}}
+    <link href="{{ \App\Support\AssetUrl::build('css/app.css') }}" rel="stylesheet">
 
     @stack('head')
 </head>
@@ -183,7 +185,7 @@
      form's Ajax submission in js/app.js. --}}
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"
         integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-<script src="{{ asset('js/app.js') }}" defer></script>
+<script src="{{ \App\Support\AssetUrl::build('js/app.js') }}" defer></script>
 @stack('scripts')
 </body>
 </html>
