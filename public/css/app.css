@@ -2152,3 +2152,35 @@ img {
 [data-bs-theme="dark"] .my-booking--cancelled {
     border-left-color: #2f2720;
 }
+
+/* 27. Error pages --------------------------------------------------------
+   A wrong address, a refused action or a server fault used to fall through to
+   the framework's own unstyled page, which dropped the reader out of the site:
+   no brand, no navigation and no way back. These pages reuse the site palette,
+   carry the theme switch, and always offer a route home. */
+
+.error-page {
+    padding: clamp(3rem, 9vw, 6rem) 0;
+}
+
+.error-page__inner {
+    max-width: 36rem;
+}
+
+/* The status number is drawn large and quiet, as a watermark above the
+   heading; it is decorative, so it is hidden from assistive technology. */
+.error-page__code {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-display);
+    font-size: clamp(4rem, 15vw, 8rem);
+    font-weight: 700;
+    line-height: 0.95;
+    color: var(--line);
+}
+
+.error-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+}
