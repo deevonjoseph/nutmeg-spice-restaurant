@@ -3,7 +3,7 @@
 **Project:** Nutmeg & Spice — a restaurant website with a working login system, a database-driven
 menu, a contact form that stores messages, and a public table-reservation page with real availability.
 
-**Student:** DeEvon Joseph
+**Student:** Deevon Joseph
 **Course:** Web Design
 **Date:** December 2026
 

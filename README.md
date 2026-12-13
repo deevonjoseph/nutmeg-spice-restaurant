@@ -326,7 +326,7 @@ the larger phone icon sits on the site's cream so a home screen never shows blac
 
 ## Author
 
-DeEvon Joseph — Web Design, 2026.
+Deevon Joseph — Web Design, 2026.
 
 The full project report, including the database design, testing record and deployment notes, is in
 [`REPORT.md`](REPORT.md).
