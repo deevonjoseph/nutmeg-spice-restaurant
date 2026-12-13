@@ -918,6 +918,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #30 | `feat/dark-mode` | `50887a5` | A light / dark switch in the navigation: one dark palette in `css/app.css`, a head script that restores the remembered choice before the first paint, and a layout test |
 | #31 | `docs/phase1-2-features` | `da67e9b` | Recorded the reservation's six-digit booking code and the light / dark switch in this report and the README |
 | #32 | `feat/staff-console` | `32ad4e6` | The **service board** — a second signed-in interface for the restaurant's own team (today's covers, the reservation book with a six-digit code lookup for the table a guest shows at the door, the "86" board, and the inbox with read and replied flags), gated by a company-email rule in `config/staff.php`, with 14 feature tests and a smoke suite grown to 48 checks |
+| #33 | `docs/phase3-features` | `84e2ec9` | Recorded the service board and the company-email rule in this report and the README, and switched `bootstrap/app.php` to imported middleware names so Pint passes |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
