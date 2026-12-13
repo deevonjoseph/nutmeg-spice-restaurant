@@ -44,6 +44,10 @@ Every page also carries a **light / dark mode switch** in the navigation. The si
 the switch repaints the whole site from a single dark palette; the choice is remembered in the
 browser, so it survives a reload. Nothing about it needs a server round-trip.
 
+Even a wrong turn keeps the site: a mistyped address (404), a diner opening a staff page (403), an
+idle form (419), a rate limit (429) and a server fault (500/503) each render a branded page that
+reuses the same shell and the remembered theme, and always offers a way home.
+
 ### Owner tools (admin only)
 
 | Page | What it does |
@@ -138,7 +142,7 @@ config/
   staff.php                     the restaurant's own email domain (STAFF_EMAIL_DOMAIN)
 
 public/
-  css/app.css                   2,154 lines, 26 numbered sections
+  css/app.css                   2,186 lines, 27 numbered sections
   js/app.js                     861 lines, 14 features
   images/                       25 photographs (see credits below)
   vendor/                       pinned jQuery 3.7.1 and Bootstrap 5.3.3 (css + js)
@@ -152,7 +156,7 @@ resources/views/
 
 routes/web.php                  39 routes: guest, reservations (public), the gated pages, the member's own bookings, the admin dashboard, the staff board
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  7 suites, 64 tests, 260 assertions
+tests/Feature/                  8 suites, 68 tests, 303 assertions
 ```
 
 ---
@@ -187,7 +191,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 64 feature tests, 260 assertions
+php artisan test                    # 68 feature tests, 303 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
