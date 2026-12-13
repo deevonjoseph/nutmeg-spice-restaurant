@@ -990,6 +990,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #44 | `docs/pr42-43-hash` | `188c98c` | Recorded the PR #42 and #43 merge commits in the version-control table |
 | #45 | `fix/branded-error-pages` | `8e5df70` | Gave every error its own branded page during the look-and-feel pass: a shared error layout and one view per status (403, 404, 419, 429, 500, 503) that reuse the site's palette and its pre-paint theme read, draw the status large, and always offer a route home, with four feature tests |
 | #46 | `docs/error-pages` | `6f4ed22` | Recorded the error pages and the look-and-feel pass in this report and the README, and reconciled every figure the fix moved (68 tests, 2,186 CSS lines in 27 sections) |
+| #47 | `docs/pr46-hash` | `0136ca5` | Recorded the PR #46 merge commit in the version-control table |
+| #48 | `docs/hosted-verification-2` | `2cb8b11` | Refreshed § 6.7 after the error-page deploy: the current asset hash (`css/app.css?v=bded21466b`) and the live re-check that a wrong address answers a branded 404 and the smoke test still passes 48/48 on the newly deployed code |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
