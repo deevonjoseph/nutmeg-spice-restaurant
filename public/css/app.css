@@ -711,18 +711,47 @@ img {
     gap: 1rem;
 }
 
-.gallery-preview__image {
-    width: 100%;
+/* Each preview holds two stacked photographs: the one shown at rest and a
+   second one that cross-fades in on hover or keyboard focus. Both images share
+   the same box, so the grid never jumps. The second photograph is decorative
+   (aria-hidden) because the first already carries the description. */
+.hover-swap {
+    position: relative;
+    margin: 0;
     aspect-ratio: 4 / 3;
-    object-fit: cover;
     border-radius: var(--radius);
+    overflow: hidden;
     background-color: var(--line);
-    transition: transform 0.25s ease, filter 0.25s ease;
+    outline-offset: 3px;
 }
 
-.gallery-preview__image:hover {
-    transform: scale(1.02);
-    filter: saturate(1.1);
+.hover-swap__image {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: opacity 0.4s ease, transform 0.6s ease;
+}
+
+.hover-swap__image--hover {
+    opacity: 0;
+}
+
+.hover-swap:hover .hover-swap__image,
+.hover-swap:focus-visible .hover-swap__image {
+    transform: scale(1.04);
+}
+
+.hover-swap:hover .hover-swap__image--hover,
+.hover-swap:focus-visible .hover-swap__image--hover {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hover-swap__image {
+        transition: none;
+    }
 }
 
 /* 15. Open status -------------------------------------------------------- */
@@ -1126,12 +1155,35 @@ img {
 /* 20. Responsive rules for the page components --------------------------- */
 
 @media (max-width: 767.98px) {
+    /* Keep the dish thumbnail on phones. It moves to the left of the text so the
+       name, description and price keep their room instead of the photo being
+       dropped entirely. */
     .menu-item {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "photo main"
+            "photo price";
+        align-items: start;
+        column-gap: 0;
+        row-gap: 0.3rem;
+    }
+
+    .menu-item__main {
+        grid-area: main;
+    }
+
+    .menu-item__price {
+        grid-area: price;
     }
 
     .menu-item__image {
-        display: none;
+        grid-area: photo;
+        width: 84px;
+        max-width: 26vw;
+        height: auto;
+        aspect-ratio: 4 / 3;
+        align-self: start;
+        margin-right: 0.85rem;
     }
 
     .section-head {
