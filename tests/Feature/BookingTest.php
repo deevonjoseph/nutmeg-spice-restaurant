@@ -175,6 +175,20 @@ class BookingTest extends TestCase
             ->assertSee('type="hidden" name="party_size" value="4"', false);
     }
 
+    public function test_the_booking_form_ships_a_visible_hint_when_no_time_is_chosen(): void
+    {
+        $this->room();
+
+        // The offered times are invisible radios and the form is novalidate,
+        // so a submit with no time chosen used to do visibly nothing: the
+        // guest saw the button "do nothing". The page now carries the element
+        // js/app.js reveals, and the wording says what to do.
+        $this->get('/book')
+            ->assertOk()
+            ->assertSee('data-booking-slot-error', false)
+            ->assertSee('Please choose one of the times above', false);
+    }
+
     public function test_availability_offers_only_times_that_can_seat_the_party(): void
     {
         $this->room();

@@ -1575,6 +1575,27 @@ img {
     outline-offset: 2px;
 }
 
+/* The form is sent without a time picked: the grid and its chips take on the
+   error colour and the message under them says what to do. The radios are
+   invisible, so this border is the guest's only visual cue. */
+.slot-grid.is-invalid {
+    padding: 0.5rem;
+    background: #fdecea;
+    border: 1px solid var(--spice-dark);
+    border-radius: var(--radius);
+}
+
+.slot-grid.is-invalid .slot-chip {
+    border-color: var(--spice-dark);
+}
+
+.slot-error {
+    margin: 0.65rem 0 0;
+    color: var(--spice-dark);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
 /* Reservation admin: the upcoming / past / all filter and the row buttons. */
 .admin-filters {
     display: flex;
@@ -1887,6 +1908,14 @@ img {
 
 [data-bs-theme="dark"] .slot-chip:has(input:checked) {
     background: #2a1d13;
+}
+
+[data-bs-theme="dark"] .slot-grid.is-invalid {
+    background: rgba(180, 68, 28, 0.16);
+}
+
+[data-bs-theme="dark"] .slot-error {
+    color: #f2a892;
 }
 
 /* 25. Service board ------------------------------------------------------ */

@@ -89,6 +89,14 @@
                                     @endforelse
                                 </div>
 
+                                {{-- Shown by js/app.js when the form is sent
+                                     without a time chosen. The radios are
+                                     invisible, so without this the button
+                                     simply appears to do nothing. --}}
+                                <p class="slot-error" data-booking-slot-error role="alert" hidden>
+                                    Please choose one of the times above — pick any that still have seats.
+                                </p>
+
                                 <p class="form-text" data-booking-status role="status"></p>
                                 @error('booking_time')
                                     <div class="invalid-feedback d-block">{{ $message }}</div>
