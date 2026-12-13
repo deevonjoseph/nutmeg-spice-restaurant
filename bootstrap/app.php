@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // 'admin' restricts a route to accounts with the admin role.
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
+            'staff' => \App\Http\Middleware\EnsureUserIsStaff::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

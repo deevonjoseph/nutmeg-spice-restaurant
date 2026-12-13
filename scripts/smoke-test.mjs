@@ -10,8 +10,10 @@
  * No dependencies: Node 18+ has fetch. It exercises the login gate, the public
  * reservation page (the one page a guest may use without an account), every
  * gated page, both contact-form paths (plain and Ajax), the dashboard, the
- * inbox, the reservation book and the menu CRUD round-trip, then leaves the
- * demo data exactly as it was (everything it creates is deleted again).
+ * inbox, the reservation book and the menu CRUD round-trip, then the service
+ * board a colleague uses on shift (sign in, code lookup, refusal for a member),
+ * then leaves the demo data exactly as it was (everything it creates is
+ * deleted again).
  *
  * Exit code 0 when every check passes, 1 otherwise.
  */
@@ -19,6 +21,7 @@
 const BASE = (process.env.BASE_URL ?? 'http://localhost/nutmeg-spice-restaurant/public').replace(/\/$/, '');
 const ADMIN = { email: 'admin@nutmegspice.test', password: '123' };
 const MEMBER = { email: 'member@nutmegspice.test', password: '123' };
+const STAFF = { email: 'staff@nutmegspice.gd', password: '123' };
 
 const jar = new Map();
 const results = [];
@@ -353,10 +356,62 @@ r = await signIn(MEMBER);
 check('member signs in', r.status === 302, `status ${r.status}`);
 r = await call('GET', '/admin');
 check('member is refused the dashboard', r.status === 403, `status ${r.status}`);
+r = await call('GET', '/staff');
+check('member is refused the service board', r.status === 403, `status ${r.status}`);
 
 await signOut();
 
-// 8. Static assets
+// 8. The service board, used the way a colleague would use it at the door.
+// First a guest leaves one clean booking whose six-digit code the board will
+// search for; it is cleaned up as the owner at the end of this section.
+const staffBookingName = `Smoke Staff Lookup ${stamp}`;
+let staffCode = null;
+{
+  const page = await call('GET', '/book');
+  const res = await call('POST', '/book', {
+    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    body: {
+      _token: token(page.text), name: staffBookingName, email: `smoke-staff-${stamp}@example.com`,
+      phone: '+1 (473) 440-0000', booking_date: bookingDate,
+      booking_time: bookingSlots?.[0]?.time, party_size: '2',
+      notes: 'Created by the automated smoke test for the staff lookup.',
+    },
+  });
+  try { staffCode = JSON.parse(res.text).booking.reference; } catch {}
+}
+
+r = await signIn(STAFF);
+check('staff signs in and lands on the service board',
+  r.status === 302 && r.location?.includes('/staff'), `status ${r.status} -> ${r.location}`);
+
+r = await call('GET', '/staff');
+// Blade escapes the ampersand, so the heading arrives as "&amp;".
+check('the service board loads', r.status === 200 && r.text.includes('Today at Nutmeg &amp; Spice'),
+  `status ${r.status}`);
+
+for (const page of ['/staff/bookings', '/staff/menu', '/staff/messages']) {
+  r = await call('GET', page);
+  check(`service board page ${page} loads`, r.status === 200, `status ${r.status}`);
+}
+
+// The code a guest shows at the door jumps straight to their table.
+r = await call('GET', `/staff/bookings?code=${staffCode}`);
+check('the board finds a table by its six-digit code',
+  r.status === 200 && r.text.includes('Found a table') && r.text.includes(staffBookingName),
+  `code ${staffCode}`);
+
+// Clean the lookup booking up as the owner, then confirm it is gone.
+await signOut();
+await signIn(ADMIN);
+r = await call('GET', `/admin/bookings?view=all&probe=${stamp}-staff`);
+check('the staff-lookup booking has a management action', await deleteBooking(staffBookingName));
+await call('GET', `/admin/bookings?view=all&consume=${stamp}-staff`);
+r = await call('GET', `/admin/bookings?view=all&probe=${stamp}-staff-verify`);
+check('the staff-lookup booking is cleaned up', !r.text.includes(staffBookingName));
+
+await signOut();
+
+// 9. Static assets
 for (const asset of ['/css/app.css', '/js/app.js', '/images/hero.jpg', '/images/favicon.svg']) {
   r = await call('GET', asset);
   check(`asset ${asset}`, r.status === 200, `status ${r.status}`);

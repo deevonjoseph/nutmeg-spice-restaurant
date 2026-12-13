@@ -148,9 +148,15 @@
                             <dl>
                                 <dt>Owner</dt>
                                 <dd><code>admin@nutmegspice.test</code> · <code>123</code></dd>
+                                <dt>Staff</dt>
+                                <dd><code>staff@nutmegspice.gd</code> · <code>123</code></dd>
                                 <dt>Member</dt>
                                 <dd><code>member@nutmegspice.test</code> · <code>123</code></dd>
                             </dl>
+                            <p class="demo-note__hint">
+                                A work address at <code>@nutmegspice.gd</code> signs in to the
+                                service board; everyone else lands on the public site.
+                            </p>
                         </aside>
                     </div>
                 </div>

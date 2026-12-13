@@ -1857,3 +1857,148 @@ img {
 [data-bs-theme="dark"] .slot-chip:has(input:checked) {
     background: #2a1d13;
 }
+
+/* 25. Service board ------------------------------------------------------ */
+
+/* The board reuses the dashboard furniture, with a few pieces of its own for
+   the shift view: a booking card, the next-table panel, and the code search. */
+
+.staff-booking {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.staff-booking:last-child {
+    border-bottom: 0;
+}
+
+.staff-booking--confirmed {
+    border-left: 3px solid var(--palm);
+    padding-left: 0.85rem;
+}
+
+.staff-booking__contact {
+    margin: 0.15rem 0 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.staff-booking__contact a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.staff-booking__notes {
+    margin: 0.5rem 0 0;
+    padding: 0.5rem 0.75rem;
+    background: #fbf3e4;
+    border-left: 3px solid var(--spice);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.9rem;
+}
+
+.staff-booking__side {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+}
+
+/* The next table, shown large so the host can read it from across the desk. */
+.staff-next {
+    margin-top: 1rem;
+    padding: 1.25rem 1.4rem;
+    background: var(--cream);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+}
+
+.staff-next__time {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 2rem;
+    line-height: 1.1;
+}
+
+.staff-next__name {
+    margin: 0.15rem 0 0.35rem;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.staff-next__meta {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+}
+
+/* The six-digit code search on the dashboard and the reservations page. */
+.staff-lookup {
+    margin-bottom: 0.25rem;
+}
+
+.staff-lookup-result {
+    margin-bottom: 1.75rem;
+    padding: 1.1rem 1.4rem;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--palm);
+    border-radius: 12px;
+}
+
+.staff-lookup-result .admin-panel__head {
+    margin-bottom: 0.5rem;
+}
+
+.staff-lookup-error {
+    margin-bottom: 1.75rem;
+    padding: 0.85rem 1.1rem;
+    background: #fbe9e3;
+    border: 1px solid #e7b7a6;
+    border-radius: 10px;
+    color: #8f3414;
+    font-weight: 500;
+}
+
+/* A dish that has been 86'd reads as struck through on the board. */
+.is-eighty-sixed th[scope="row"] {
+    text-decoration: line-through;
+    color: var(--ink-soft);
+}
+
+@media (max-width: 575.98px) {
+    .staff-booking {
+        flex-direction: column;
+    }
+
+    .staff-booking__side {
+        align-items: flex-start;
+    }
+}
+
+/* Dark-mode surfaces for the board. */
+[data-bs-theme="dark"] .staff-next {
+    background: #1d1813;
+    border-color: #2f2720;
+}
+
+[data-bs-theme="dark"] .staff-booking__notes {
+    background: #2a1d13;
+}
+
+[data-bs-theme="dark"] .staff-lookup-result {
+    background: #1b1712;
+    border-color: #2f2720;
+}
+
+[data-bs-theme="dark"] .staff-lookup-error {
+    background: #2a1611;
+    border-color: #5a2d1f;
+    color: #f0b39a;
+}

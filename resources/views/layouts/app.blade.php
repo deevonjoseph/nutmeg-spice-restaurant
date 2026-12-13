@@ -82,13 +82,20 @@
                 <li class="nav-item"><a class="nav-link" href="{{ route('contact') }}">Contact</a></li>
 
                 @auth
+                    @if (auth()->user()->isStaff())
+                        <li class="nav-item">
+                            <a class="nav-link nav-link--accent" href="{{ route('staff.dashboard') }}">
+                                Service board
+                                @if ($unreadCount > 0)
+                                    <span class="nav-badge" aria-label="{{ $unreadCount }} unread messages">{{ $unreadCount }}</span>
+                                @endif
+                            </a>
+                        </li>
+                    @endif
                     @if (auth()->user()->isAdmin())
                         <li class="nav-item">
                             <a class="nav-link nav-link--accent" href="{{ route('admin.dashboard') }}">
                                 Dashboard
-                                @if ($unreadCount > 0)
-                                    <span class="nav-badge" aria-label="{{ $unreadCount }} unread messages">{{ $unreadCount }}</span>
-                                @endif
                             </a>
                         </li>
                     @endif

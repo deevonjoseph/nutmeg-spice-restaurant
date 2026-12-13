@@ -50,6 +50,20 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
+        // People who work in the restaurant land on their own screen: the
+        // owner on the dashboard, a colleague on the service board. A diner
+        // still goes to the page they were trying to reach before signing in.
+        $user = $request->user();
+
+        if ($user->isAdmin()) {
+            return redirect()->route('admin.dashboard')->with('status', 'Welcome back.');
+        }
+
+        if ($user->isStaff()) {
+            return redirect()->route('staff.dashboard')
+                ->with('status', 'Welcome back, '.$user->name.'. Here is today\'s service.');
+        }
+
         // Send the visitor to the page they asked for before being asked to
         // sign in, otherwise to the home page.
         return redirect()->intended('/')->with('status', 'Welcome back.');
@@ -90,11 +104,16 @@ class AuthController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'password' => $data['password'],
-            'role' => User::ROLE_MEMBER,
+            'role' => User::roleForEmail($data['email']),
         ]);
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if ($user->isStaff()) {
+            return redirect()->route('staff.dashboard')
+                ->with('status', 'Your staff account is ready. Welcome to the service board.');
+        }
 
         return redirect('/')->with('status', 'Your account is ready. Welcome to Nutmeg & Spice.');
     }

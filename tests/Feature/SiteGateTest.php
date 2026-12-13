@@ -90,7 +90,7 @@ class SiteGateTest extends TestCase
         // Six checks of the booking calendar sit well inside that route's own
         // thirty-a-minute allowance. While the routes shared one counter per
         // visitor those six counted against sign-in too — whose allowance is
-        // five — and the login form below would have answered 429 instead of
+        // ten — and the login form below would have answered 429 instead of
         // refusing the password, locking a prospective admin out of the site.
         $date = now()->addDays(2)->toDateString();
 
