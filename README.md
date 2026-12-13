@@ -88,7 +88,9 @@ Bootstrap 5.3.3 is loaded from jsDelivr. It supplies the responsive grid (`conta
 `col-*`), the flash-message alerts with their dismiss button, the paginator markup, and the handful of
 utility classes the views use (`mb-3`, `d-flex`, `w-100`). It is not the design: `public/css/app.css`
 is loaded **after** Bootstrap and owns the identity — palette, typography, hero, dish cards, gallery,
-dashboard — overriding Bootstrap's defaults wherever the two meet.
+dashboard — overriding Bootstrap's defaults wherever the two meet. The site's own two files are served
+with a content hash in the URL (`app/Support/AssetUrl.php`), so a deploy that changes either one is a
+new URL and no browser can keep serving a cached copy.
 
 ---
 
@@ -119,6 +121,8 @@ app/
   Models/                       User, Category, MenuItem, Message, Booking
   Services/
     BookingCalendar.php         the seating rules and live availability
+  Support/
+    AssetUrl.php                content-hashed URL for the site's own CSS and JS
   Providers/AppServiceProvider.php   unread-count view composer, paginator style
 
 database/
@@ -131,7 +135,7 @@ config/
   staff.php                     the restaurant's own email domain (STAFF_EMAIL_DOMAIN)
 
 public/
-  css/app.css                   2,004 lines, 25 numbered sections
+  css/app.css                   2,035 lines, 25 numbered sections
   js/app.js                     826 lines, 14 features
   images/                       25 photographs (see credits below)
 
@@ -142,9 +146,9 @@ resources/views/
   admin/                        dashboard, partials/nav, messages/, bookings/, menu/
   staff/                        service board: dashboard, bookings/, menu/, messages/, partials/
 
-routes/web.php                  35 routes: guest, reservations (public), the gated pages, the admin dashboard, the staff board
+routes/web.php                  38 routes: guest, reservations (public), the gated pages, the admin dashboard, the staff board
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  5 suites, 54 tests, 231 assertions
+tests/Feature/                  6 suites, 57 tests, 237 assertions
 ```
 
 ---
@@ -179,7 +183,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 54 feature tests, 231 assertions
+php artisan test                    # 57 feature tests, 237 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
