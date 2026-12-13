@@ -124,11 +124,26 @@
         </div>
 
         <div class="gallery-preview">
-            @foreach (['gallery-01.jpg' => 'A plate of pan-seared red snapper with a wedge of lime.',
-                       'gallery-05.jpg' => 'Fresh nutmeg seeds and split cocoa pods side by side.',
-                       'gallery-06.jpg' => 'The dining room, with wooden tables set and lamps above them.'] as $file => $alt)
-                <img src="{{ asset('images/'.$file) }}" alt="{{ $alt }}" class="gallery-preview__image"
-                     loading="lazy" width="400" height="300" data-reveal>
+            {{-- Each preview stacks two photographs: the one shown at rest and a
+                 second one that cross-fades in on hover or keyboard focus. The
+                 second is decorative (aria-hidden) because the first already
+                 carries the description for screen readers. --}}
+            @foreach ([
+                ['file' => 'gallery-01.jpg', 'hover' => 'gallery-02.jpg',
+                 'alt' => 'A plate of pan-seared red snapper with a wedge of lime.'],
+                ['file' => 'gallery-05.jpg', 'hover' => 'gallery-04.jpg',
+                 'alt' => 'Fresh nutmeg seeds and split cocoa pods side by side.'],
+                ['file' => 'gallery-06.jpg', 'hover' => 'gallery-03.jpg',
+                 'alt' => 'The dining room, with wooden tables set and lamps above them.'],
+            ] as $shot)
+                <figure class="hover-swap" data-reveal tabindex="0"
+                        data-tooltip="Hover or focus to see another photograph">
+                    <img src="{{ asset('images/'.$shot['file']) }}" alt="{{ $shot['alt'] }}"
+                         class="hover-swap__image" loading="lazy" width="400" height="300">
+                    <img src="{{ asset('images/'.$shot['hover']) }}" alt="" aria-hidden="true"
+                         class="hover-swap__image hover-swap__image--hover"
+                         loading="lazy" width="400" height="300" decoding="async">
+                </figure>
             @endforeach
         </div>
     </div>
