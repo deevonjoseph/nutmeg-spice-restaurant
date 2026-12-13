@@ -9,6 +9,7 @@ use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
+use App\Http\Controllers\MyBookingController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\Staff\BookingController as StaffBookingController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
@@ -89,6 +90,11 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/contact', [ContactController::class, 'create'])->name('contact');
     Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1,contact')->name('contact.store');
+
+    // A diner's own reservations, found by the address they signed in with.
+    // The booking itself stays public, so this page only reads what is already
+    // held under that address.
+    Route::get('/my-bookings', [MyBookingController::class, 'index'])->name('bookings.mine');
 });
 
 /*

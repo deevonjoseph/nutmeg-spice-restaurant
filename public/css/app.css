@@ -2062,3 +2062,93 @@ img {
     border-color: #5a2d1f;
     color: #f0b39a;
 }
+
+/* 26. My bookings ------------------------------------------------------- */
+
+/* A diner's own reservations. The code is the reason the page exists, so it
+   is the loudest thing on the card; the date and party size sit above it and
+   the state reads as a pill, the same as the service board. */
+.my-booking-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.my-booking {
+    border-left: 3px solid var(--palm);
+}
+
+.my-booking--cancelled {
+    border-left-color: var(--line);
+}
+
+.my-booking__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.my-booking__date {
+    margin: 0;
+    font-weight: 600;
+    font-size: 1.05rem;
+}
+
+.my-booking__time {
+    color: var(--ink-soft);
+    font-weight: 500;
+}
+
+.my-booking__seats {
+    margin: 0.15rem 0 0;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+}
+
+.my-booking__code {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px dashed var(--line);
+}
+
+.my-booking__code-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+}
+
+.my-booking__code .booking-code {
+    font-size: 1rem;
+    padding: 0.25rem 0.7rem;
+}
+
+.my-booking__code-missing {
+    color: var(--ink-soft);
+}
+
+.my-booking__notes {
+    margin: 0.85rem 0 0;
+    font-size: 0.9rem;
+    color: var(--ink-soft);
+}
+
+.my-booking__note {
+    margin: 0.6rem 0 0;
+    font-size: 0.85rem;
+    color: var(--ink-soft);
+}
+
+.my-booking--cancelled .my-booking__code {
+    opacity: 0.6;
+}
+
+[data-bs-theme="dark"] .my-booking--cancelled {
+    border-left-color: #2f2720;
+}
