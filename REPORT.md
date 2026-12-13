@@ -161,7 +161,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 2,154 lines) organised into 26
+The design is hand-written CSS in one file (`public/css/app.css`, 2,186 lines) organised into 27
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -472,10 +472,10 @@ Counts at the end of the project:
 | Controllers | 16 | ~1,136 |
 | Models | 5 | ~354 |
 | Migrations | 7 project + 3 framework | ~404 |
-| Views | 23 | ~2,532 |
-| CSS | 1 | 2,154 |
+| Views | 30 | ~2,681 |
+| CSS | 1 | 2,186 |
 | JavaScript | 1 | 861 |
-| Tests | 7 | ~1,137 |
+| Tests | 8 | ~1,220 |
 
 ---
 
@@ -658,7 +658,7 @@ messages and three users at the end — every row a test created was deleted aga
 
 Three layers, from cheapest to most realistic:
 
-1. **64 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **68 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -667,7 +667,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **64 passed, 260 assertions**.
+`php artisan test` → **68 passed, 303 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -735,6 +735,10 @@ Three layers, from cheapest to most realistic:
 | MyBookings | a member does not see another address's reservation | someone else's booking, and their address, never appear |
 | MyBookings | the address match ignores letter case | a booking stored `diner@example.com` shows for a member signed in as `Diner@Example.com` |
 | MyBookings | a member with no reservations is invited to book | the empty state reads "No tables booked yet" |
+| ErrorPages | a missing page renders the branded 404 | an unknown address answers 404 with the site's own shell, the theme switch and the footer, not the framework's bare page |
+| ErrorPages | a refused page renders the branded 403 | a signed-in diner opening `/staff` sees "This area is for the team" with its status |
+| ErrorPages | the error page offers a route home | every error carries "Back to the home page" pointing at `/` |
+| ErrorPages | every error view renders with the site shell | all six status views (403, 404, 419, 429, 500, 503) render their heading, status, theme switch and footer |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -784,6 +788,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Booking page | Open as a guest; changing the date or party size redraws the availability list; a full slot is absent; a closed day offers nothing; an out-of-window date is refused; server-drawn list checked with JavaScript off |
 | Booking confirmation | Submitting a request opens the confirmation card with the reserved date, time and party size; the page does not reload; with JavaScript off the same form posts normally and the flash alert confirms |
 | My bookings | Signed in as the member, the page lists the tables held under their own address, split into **Coming up** and **Earlier visits**, each card carrying its code; a member with none sees the invite to book; the page reads cleanly in both the light and dark themes |
+| Error pages | A deliberately wrong address and a diner opening `/staff` opened in a real browser: both render the site's own shell — brand, theme switch and footer — with the status drawn large, a plain-language heading and a way back; the page reads cleanly in both themes and adds no horizontal scroll |
 | Overbooking | Two browsers on the same last table; the second submission is refused, the first is kept |
 | Reservation book | Upcoming / past / all tabs, confirm, cancel (the seats reappear on the public list), delete behind a confirm |
 | Roles | Guest → login (except `/book`), member → 403 on both the dashboard and the service board, staff → the board, admin → the dashboard and the board |
@@ -813,6 +818,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | The dark theme's outline buttons kept a near-black label on a dark ground | Bootstrap's `.btn-outline-dark` sets `color` through its own custom property, so the site's dark palette never reached it | Overrode the button's colour and border under `[data-bs-theme="dark"]` in `css/app.css` |
 | A booking request with no time chosen did **visibly nothing** | The offered times are invisible radio inputs on a `novalidate` form, so the browser did not step in and the page gave no clue why the button had no effect | The page now ships a hidden `[data-booking-slot-error]` hint that `js/app.js` reveals on an invalid submit (and styles the slot grid with `.is-invalid`), cleared the moment a time is chosen; a feature test asserts the hint is present (PR #39) |
 | A network that blocks a public CDN would silently strip the site's JavaScript | jQuery and Bootstrap were loaded from `cdn.jsdelivr.net`/`code.jquery.com`, so a blocked or filtered request left a finished-looking page whose menus, booking card and alerts simply never ran — a failure a visitor cannot act on | Served pinned copies of both from the site's own `public/vendor` folder through the same content-hash helper, and added a test that fails if they are pointed back at a CDN (PR #38) |
+| The one screen a visitor should never meet unbranded was the error page | No `resources/views/errors/` views existed, so a wrong address or a refused action fell through to the framework's own bare page: no brand, no navigation, no theme switch and no link back into the site | Added a shared error layout and one view per status (403, 404, 419, 429, 500, 503) that reuse the site's palette and the pre-paint theme read, plus four feature tests (PR #45) |
 
 ### 6.6 Deployment
 
@@ -974,6 +980,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #41 | `docs/my-bookings` | `e99a984` | Recorded the member **My bookings** page, the self-hosted Bootstrap and jQuery and the booking form's "choose a time" hint in this report and the README, and reconciled every figure with the shipped code (64 tests, 39 routes) |
 | #42 | `docs/pr41-hash` | `e26a461` | Recorded the PR #41 merge commit in the version-control table |
 | #43 | `docs/hosted-verification` | `4187528` | Refreshed § 6.7 after the hosted deploy: the booking form's "choose a time" hint, a fresh Ajax booking whose card carried code `277 286`, the member's `/my-bookings` page listing that table, the cleanup of both test rows, and the current versioned asset hashes |
+| #44 | `docs/pr42-43-hash` | `188c98c` | Recorded the PR #42 and #43 merge commits in the version-control table |
+| #45 | `fix/branded-error-pages` | `8e5df70` | Gave every error its own branded page during the look-and-feel pass: a shared error layout and one view per status (403, 404, 419, 429, 500, 503) that reuse the site's palette and its pre-paint theme read, draw the status large, and always offer a route home, with four feature tests |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
