@@ -998,6 +998,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #48 | `docs/hosted-verification-2` | `2cb8b11` | Refreshed § 6.7 after the error-page deploy: the current asset hash (`css/app.css?v=bded21466b`) and the live re-check that a wrong address answers a branded 404 and the smoke test still passes 48/48 on the newly deployed code |
 | #49 | `docs/pr47-48-hash` | `a0ac7d4` | Recorded the PR #47 and #48 merge commits in the version-control table |
 | #50 | `feat/tab-icon` | `019d9ef` | Made the browser tab carry the restaurant's own logo: the nutmeg photograph rasterised to 32px / 64px PNGs and a 180px apple-touch-icon, served through the content-hash helper, replacing the drawn `favicon.svg` |
+| #51 | `docs/pr50-hash` | `cf279d9` | Recorded the PR #49 and #50 merge commits in the version-control table |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
