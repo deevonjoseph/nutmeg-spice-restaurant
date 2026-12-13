@@ -31,9 +31,9 @@ cannot open the owner's dashboard.
 
 | Page | What is on it |
 | --- | --- |
-| **Home** `/` | Hero, the kitchen's story in three facts, today's opening hours computed live in `America/Grenada`, three featured dishes read from the database, and a call to action |
+| **Home** `/` | Hero, the kitchen's story in three facts, today's opening hours computed live in `America/Grenada`, three featured dishes read from the database, a strip of gallery photographs that cross-fade to a second picture on hover or keyboard focus, and a call to action |
 | **About** `/about` | The restaurant's story, its values, and the people behind the pass |
-| **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, filtered by section with JavaScript, prices in EC$ |
+| **Menu** `/menu` | All four sections (Mains, Sides, Drinks, Desserts) read from the database, each dish with its photograph, filtered by section with JavaScript, prices in EC$ |
 | **Gallery** `/gallery` | Six photographs in a grid with an accessible lightbox (keyboard, focus trap, Escape to close) |
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
 | **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table. Submitting opens a confirmation card with the reserved date, time and party size, plus a six-digit booking code the host uses to find the table on arrival — and the same form posts normally, with a flash alert, when JavaScript is off |
@@ -142,7 +142,7 @@ config/
   staff.php                     the restaurant's own email domain (STAFF_EMAIL_DOMAIN)
 
 public/
-  css/app.css                   2,186 lines, 27 numbered sections
+  css/app.css                   2,238 lines, 27 numbered sections
   js/app.js                     861 lines, 14 features
   images/                       25 photographs (see credits below) plus the tab icon — the logo, cut to a circle
   vendor/                       pinned jQuery 3.7.1 and Bootstrap 5.3.3 (css + js)
