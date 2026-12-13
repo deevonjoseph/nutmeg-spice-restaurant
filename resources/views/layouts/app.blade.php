@@ -28,7 +28,13 @@
         }());
     </script>
 
-    <link rel="icon" href="{{ asset('images/favicon.svg') }}" type="image/svg+xml">
+    {{-- The tab icon is the site's own logo (public/images/logo-nutmeg.jpg),
+         rasterised to the sizes a browser tab and a phone home screen ask for,
+         and served through the same content-hash helper as the stylesheet so a
+         changed logo cannot leave a stale icon behind. --}}
+    <link rel="icon" href="{{ \App\Support\AssetUrl::build('images/favicon-32.png') }}" sizes="32x32" type="image/png">
+    <link rel="icon" href="{{ \App\Support\AssetUrl::build('images/favicon.png') }}" sizes="64x64" type="image/png">
+    <link rel="apple-touch-icon" href="{{ \App\Support\AssetUrl::build('images/apple-touch-icon.png') }}">
 
     {{-- Fonts: Fraunces for headings, Inter for everything else. --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">

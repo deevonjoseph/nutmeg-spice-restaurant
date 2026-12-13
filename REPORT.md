@@ -235,6 +235,10 @@ Layout is a single centred column of at most 1,100px, broken by full-width bands
 alternating page sections, and the footer. Cards use a 10px radius and one soft shadow, so the page
 has depth without looking busy.
 
+The site's one image mark is the nutmeg itself. `logo-nutmeg.jpg` sits in the navigation beside the
+name and, rasterised to 32px, 64px and 180px PNGs, is the icon a browser tab and a phone home screen
+show — so the tab carries the same face as the page rather than a drawn stand-in.
+
 ### 4.2 Information architecture
 
 ```
