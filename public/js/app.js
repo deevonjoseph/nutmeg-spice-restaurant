@@ -590,6 +590,41 @@ function initBooking() {
     dateInput.addEventListener('change', refresh);
     partyInput.addEventListener('change', refresh);
 
+    // The offered times are radio inputs hidden inside their chips and the
+    // form is novalidate, so section 2 stops a bad submit but the browser
+    // shows nothing on the times themselves: a guest who never picked one
+    // just watches the button do nothing. Say plainly what is missing.
+    var slotError = form.querySelector('[data-booking-slot-error]');
+
+    var markSlotError = function (show) {
+        if (slotError) {
+            slotError.hidden = !show;
+        }
+
+        list.classList.toggle('is-invalid', show);
+    };
+
+    form.addEventListener('submit', function () {
+        if (form.checkValidity()) {
+            markSlotError(false);
+
+            return;
+        }
+
+        // Only blame the times when there was a time to pick. With no slots on
+        // offer the grid already explains why, and the server answers on send.
+        var offered = list.querySelectorAll('input[name="booking_time"]');
+
+        markSlotError(offered.length > 0 && !form.querySelector('input[name="booking_time"]:checked'));
+    });
+
+    // Choosing a time clears the warning straight away.
+    list.addEventListener('change', function () {
+        if (form.querySelector('input[name="booking_time"]:checked')) {
+            markSlotError(false);
+        }
+    });
+
     initBookingConfirmation(form, refresh);
 }
 
