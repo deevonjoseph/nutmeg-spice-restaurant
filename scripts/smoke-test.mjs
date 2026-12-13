@@ -412,7 +412,7 @@ check('the staff-lookup booking is cleaned up', !r.text.includes(staffBookingNam
 await signOut();
 
 // 9. Static assets
-for (const asset of ['/css/app.css', '/js/app.js', '/images/hero.jpg', '/images/favicon.svg']) {
+for (const asset of ['/css/app.css', '/js/app.js', '/images/hero.jpg', '/images/favicon.png', '/images/logo-nutmeg.jpg']) {
   r = await call('GET', asset);
   check(`asset ${asset}`, r.status === 200, `status ${r.status}`);
 }

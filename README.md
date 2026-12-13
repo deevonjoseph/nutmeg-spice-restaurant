@@ -144,7 +144,7 @@ config/
 public/
   css/app.css                   2,186 lines, 27 numbered sections
   js/app.js                     861 lines, 14 features
-  images/                       25 photographs (see credits below)
+  images/                       25 photographs (see credits below) plus the tab icon — the logo, rasterised
   vendor/                       pinned jQuery 3.7.1 and Bootstrap 5.3.3 (css + js)
 
 resources/views/
@@ -316,6 +316,10 @@ Two dishes are shown as the thing they are made from rather than as a finished p
 openly licensed photograph of the dish itself could be found: Oil Down uses a picture of breadfruit
 cooked in coconut milk (its defining ingredient) and Mauby uses a picture of the bark and spices it
 is brewed from. Showing the ingredients is honest; showing a different dish would not be.
+
+The tab icon — `favicon-32.png`, `favicon.png` and `apple-touch-icon.png` — is `logo-nutmeg.jpg`
+rasterised to the sizes a browser tab and a phone home screen ask for, so the one credit above covers
+it too.
 
 ---
 
