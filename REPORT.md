@@ -152,8 +152,8 @@ reasons that matter to this project specifically:
 | MariaDB | 10.11.16 | Database (MySQL compatible) |
 | Apache | 2.4 (XAMPP) | Web server |
 | Composer | 2.11.3 | PHP dependency management |
-| Bootstrap | 5.3.3 (CDN) | Responsive grid, alerts, pagination markup, utilities |
-| jQuery | 3.7.1 (SRI-verified) | DOM helpers, Ajax submission |
+| Bootstrap | 5.3.3 (self-hosted) | Responsive grid, alerts, pagination markup, utilities |
+| jQuery | 3.7.1 (self-hosted, SRI-verified) | DOM helpers, Ajax submission |
 | PHPUnit | 11.x | Automated tests |
 | Git / GitHub | — | Version control, pull requests |
 | Render | — | Free Docker web service, served over HTTPS (see § 6.6) |
@@ -161,11 +161,12 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 2,035 lines) organised into 25
+The design is hand-written CSS in one file (`public/css/app.css`, 2,154 lines) organised into 26
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
-**Bootstrap 5.3.3** is also loaded, from jsDelivr, and it is used rather than decorative: the
+**Bootstrap 5.3.3** is also loaded, from the site's own `public/vendor` folder, and it is used rather
+than decorative: the
 responsive grid (`container`, `row`, `col-*`) carries the page structure, Bootstrap's alert component
 provides the flash messages and their dismiss button, its paginator markup styles the inbox, and a
 few utility classes (`mb-3`, `d-flex`, `w-100`) are used in the views. The brief lists Bootstrap as an
@@ -181,6 +182,13 @@ pager is styled by the same framework strictly as a component.
 JavaScript is split between a small amount of vanilla code and jQuery, which the brief lists as
 acceptable. jQuery is used where it genuinely helps — the Ajax contact submission and event
 delegation on the inbox — and plain DOM APIs everywhere else.
+
+Both libraries are served from the site's own `public/vendor` folder rather than a public CDN, and go
+through the same content-hash helper as the site's own stylesheet and script (§ 6.5). A CDN script
+that a network, a firewall or a browser extension declines to run leaves a page looking finished
+while the JavaScript behind the booking card, the menus and the alerts is simply absent — a silent
+failure a visitor cannot act on. Hosting the pinned copies ourselves removes that whole class of
+failure, and a test fails if the libraries are ever pointed back at a CDN.
 
 ### 3.4 Tools
 
@@ -234,6 +242,8 @@ Login  ──►  Home  ──►  About / Menu / Gallery / Contact
               │
               └── Book a table  (open to anyone, no account needed)
               │
+              ├── (member)  My bookings ──► the tables held under the account's own email
+              │
               ├── (owner)   Dashboard ──► Overview ──► Inbox
               │                            ├─► Reservations
               │                            └─► Menu management
@@ -246,14 +256,17 @@ Login  ──►  Home  ──►  About / Menu / Gallery / Contact
 
 - **Navigation** is one sticky bar: the wordmark, six links (Home, About, Menu, Gallery, Book a table,
   Contact), the live open/closed badge, the light / dark switch, and either Sign in / Register or —
-  once signed in — Sign out, with the owner's **Dashboard** link carrying the unread count as a small
-  badge and the team's **Service board** link beside it.
+  once signed in — Sign out, with the member's **My bookings** link, the owner's **Dashboard** link
+  carrying the unread count as a small badge, and the team's **Service board** link beside it.
 - **Every page** has one `<h1>`, a section eyebrow, and a clear primary action, so a visitor always
   knows where they are and what to do next.
 - **The menu** is grouped by section, each section headed by its name and description from the
   database, with an "All / Mains / Sides / Drinks / Desserts" filter above it.
 - **The reservation page** is the one link a guest may follow without signing in: a date and a party
   size, then the times that can actually seat them, then the guest's name and address.
+- **My bookings** is the member's own copy of the reservation book: every table reserved with the
+  email they signed up with, split into what is coming up and what is past, each with the code to show
+  at the door.
 - **The dashboard** uses a sub-navigation (Overview, Inbox with a count, Reservations, Menu) so the
   owner can move between the jobs without going back through the site.
 - **The service board** is the same idea for the floor: a sub-navigation (Today, Reservations, 86
@@ -343,11 +356,11 @@ mobile navigation menu (Bootstrap's collapse component, which manages `aria-expa
 
 ### 4.6 PHP and Laravel implementation
 
-**Routes** (`routes/web.php`, 35 application routes) are in five groups:
+**Routes** (`routes/web.php`, 36 application routes) are in five groups:
 
 ```php
 Route::middleware('guest')->group(...);                       // login, register
-Route::middleware('auth')->group(...);                        // home, about, menu, gallery, contact, logout
+Route::middleware('auth')->group(...);                        // home, about, menu, gallery, contact, my bookings, logout
 Route::prefix('book')->name('book.')->group(...);             // reservations — the one public group, no auth
 Route::prefix('admin')->name('admin.')
      ->middleware(['auth', 'admin'])->group(...);             // dashboard, inbox, reservations, menu CRUD
@@ -369,6 +382,7 @@ rather than folded into a controller.
 | `ContactController` | Validate, store, and answer either with a redirect + flash or with JSON for Ajax |
 | `PageController` | About and Gallery |
 | `BookingController` | The public reservation page: draw the times, answer `/book/availability` with JSON, store a booking after re-checking the slot under a row lock |
+| `MyBookingController` | The member's own tables: the reservations held under the signed-in address, split into what is coming up and what is past |
 | `Admin\DashboardController` | Dish, message and reservation counts, the latest five messages, per-section counts, the next reservations |
 | `Admin\MessageController` | Paginated inbox, read/unread toggle, delete |
 | `Admin\BookingController` | The reservation book: upcoming / past / all, confirm or cancel a table, delete |
@@ -455,13 +469,13 @@ Counts at the end of the project:
 
 | Area | Files | Lines |
 | --- | --- | --- |
-| Controllers | 15 | ~1,078 |
+| Controllers | 16 | ~1,136 |
 | Models | 5 | ~354 |
 | Migrations | 7 project + 3 framework | ~404 |
-| Views | 21 | ~2,396 |
-| CSS | 1 | 2,035 |
-| JavaScript | 1 | 826 |
-| Tests | 6 | ~1,004 |
+| Views | 23 | ~2,532 |
+| CSS | 1 | 2,154 |
+| JavaScript | 1 | 861 |
+| Tests | 7 | ~1,137 |
 
 ---
 
@@ -644,7 +658,7 @@ messages and three users at the end — every row a test created was deleted aga
 
 Three layers, from cheapest to most realistic:
 
-1. **57 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **64 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -653,7 +667,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **57 passed, 237 assertions**.
+`php artisan test` → **64 passed, 260 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -687,6 +701,7 @@ Three layers, from cheapest to most realistic:
 | Booking | a guest can reserve a table | the row is stored with status `pending` and a six-digit reference |
 | Booking | the Ajax booking answers with the confirmation details | 201 carrying the sentence and the reserved name, seats, time, date, party size and booking code for the card |
 | Booking | the booking form posts the party size with the slot | the posted form carries the hidden party size beside the date, so a real browser cannot be refused as "party size is required" |
+| Booking | the booking form carries a visible hint when no time is chosen | the page ships `data-booking-slot-error` with the wording "Please choose one of the times above", so an invalid submit says something rather than doing nothing |
 | Booking | availability offers only times that can seat the party | a party bigger than the seats left is not offered that slot |
 | Booking | a slot cannot be overbooked | a second booking that would push a seating past capacity is refused |
 | Booking | cancelling a booking frees its seats | a cancelled row stops counting against its slot |
@@ -714,6 +729,12 @@ Three layers, from cheapest to most realistic:
 | AssetVersioning | the stylesheet and script carry a content hash | the layout points at `css/app.css` and `js/app.js` with each file's own digest in the query string |
 | AssetVersioning | the hash follows the file, not the request | two renders agree, and the value is the file's md5, not anything time-based |
 | AssetVersioning | a missing asset still produces a usable URL | an unknown path falls back to a plain `asset()` URL instead of breaking the page |
+| AssetVersioning | the JavaScript libraries are served from this site | the page points at `vendor/bootstrap-5.3.3.bundle.min.js` and `vendor/jquery-3.7.1.min.js`, named so a future edit that pulls them back off a CDN fails here, and both files exist in `public/` |
+| MyBookings | a guest is asked to sign in | `/my-bookings` → `/login` for a visitor with no session |
+| MyBookings | a member sees a reservation made with their address | the table's grouped code and status appear on the page |
+| MyBookings | a member does not see another address's reservation | someone else's booking, and their address, never appear |
+| MyBookings | the address match ignores letter case | a booking stored `diner@example.com` shows for a member signed in as `Diner@Example.com` |
+| MyBookings | a member with no reservations is invited to book | the empty state reads "No tables booked yet" |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -762,6 +783,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Menu management | Create, edit, hide, delete; invalid price and section refused with messages under the fields |
 | Booking page | Open as a guest; changing the date or party size redraws the availability list; a full slot is absent; a closed day offers nothing; an out-of-window date is refused; server-drawn list checked with JavaScript off |
 | Booking confirmation | Submitting a request opens the confirmation card with the reserved date, time and party size; the page does not reload; with JavaScript off the same form posts normally and the flash alert confirms |
+| My bookings | Signed in as the member, the page lists the tables held under their own address, split into **Coming up** and **Earlier visits**, each card carrying its code; a member with none sees the invite to book; the page reads cleanly in both the light and dark themes |
 | Overbooking | Two browsers on the same last table; the second submission is refused, the first is kept |
 | Reservation book | Upcoming / past / all tabs, confirm, cancel (the seats reappear on the public list), delete behind a confirm |
 | Roles | Guest → login (except `/book`), member → 403 on both the dashboard and the service board, staff → the board, admin → the dashboard and the board |
@@ -789,6 +811,8 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | The booking controls wrapped the button onto its own line below desktop | The three fields split into 5 / 5 / 2 columns, leaving the button far too little room | Re-balanced the grid (5 / 3 / 4), so date, party size and the button share a row until the small breakpoint |
 | The staff and owner reservation books squeezed the guest's note to a sliver | The six-digit code column pushed the table past its container, and the flexible note column collapsed to make room | Gave the bookings table a minimum width inside a scrolling wrapper, so notes keep their room |
 | The dark theme's outline buttons kept a near-black label on a dark ground | Bootstrap's `.btn-outline-dark` sets `color` through its own custom property, so the site's dark palette never reached it | Overrode the button's colour and border under `[data-bs-theme="dark"]` in `css/app.css` |
+| A booking request with no time chosen did **visibly nothing** | The offered times are invisible radio inputs on a `novalidate` form, so the browser did not step in and the page gave no clue why the button had no effect | The page now ships a hidden `[data-booking-slot-error]` hint that `js/app.js` reveals on an invalid submit (and styles the slot grid with `.is-invalid`), cleared the moment a time is chosen; a feature test asserts the hint is present (PR #39) |
+| A network that blocks a public CDN would silently strip the site's JavaScript | jQuery and Bootstrap were loaded from `cdn.jsdelivr.net`/`code.jquery.com`, so a blocked or filtered request left a finished-looking page whose menus, booking card and alerts simply never ran — a failure a visitor cannot act on | Served pinned copies of both from the site's own `public/vendor` folder through the same content-hash helper, and added a test that fails if they are pointed back at a CDN (PR #38) |
 
 ### 6.6 Deployment
 
@@ -799,9 +823,9 @@ carries PHP 8.5 with the extensions Laravel and MySQL need (`pdo_mysql`, `mbstri
 and the locked Composer dependencies. On boot it waits for MySQL, runs the migrations, seeds the demo
 data — the seeders are idempotent, so a restart does not duplicate rows — and serves the application
 on the port Render assigns. No Node build is required, because the layout loads Bootstrap and jQuery
-from a CDN and uses the committed `public/css/app.css` and `public/js/app.js`, each served with a
-content hash in its URL so a deploy can never leave a browser running a stale stylesheet or script
-(§ 6.5).
+from the site's own `public/vendor` folder and uses the committed `public/css/app.css` and
+`public/js/app.js`, each served with a content hash in its URL so a deploy can never leave a browser
+running a stale stylesheet or script (§ 6.5).
 
 Steps taken:
 
@@ -938,6 +962,10 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #34 | `docs/pr33-hash` | `f372207` | Recorded the PR #33 merge commit in the version-control table |
 | #35 | `fix/ux-pass` | `82356e2` | Stop stale caches hiding shipped features — the site's own stylesheet and script are now served with a content hash in the URL (`app/Support/AssetUrl.php`, three tests) — and tidy the booking row, the reservation books' note column and the dark-theme outline buttons |
 | #36 | `docs/ux-pass` | `aca4cfd` | Recorded the UX pass in this report and the README: the content-hash asset fix and its tests, the confirmation card re-proved on the hosted address, the PR #34 and #35 rows, and the reconciled counts |
+| #37 | `docs/pr36-hash` | `e8a2e9c` | Recorded the PR #36 merge commit in the version-control table |
+| #38 | `chore/self-host-libraries` | `ec65745` | Served jQuery 3.7.1 and Bootstrap 5.3.3 from the site's own `public/vendor` folder instead of a public CDN, so a network that blocks the CDN cannot silently strip the booking card and the menus, with a fourth asset test that fails if the libraries are pointed back at a CDN |
+| #39 | `fix/booking-validation-feedback` | `c0541a9` | Made an invalid booking submit say why: the times are invisible radios on a `novalidate` form, so submitting without one was doing visibly nothing; the page now reveals a "Please choose one of the times above" hint and marks the slot grid, cleared once a time is chosen, with a feature test |
+| #40 | `feat/my-bookings` | `1666ad5` | Gave a signed-in member a **My bookings** page: the tables held under their own address, split into what is coming up and what is past, each with its code, matched case-insensitively against the address on the booking with no schema change, and five feature tests |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
