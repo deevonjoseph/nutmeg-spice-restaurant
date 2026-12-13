@@ -66,7 +66,7 @@
             </span>
         </a>
 
-        <button class="theme-toggle ms-auto ms-lg-0 order-lg-last" type="button" data-theme-toggle
+        <button class="theme-toggle ms-auto ms-lg-3 order-lg-last" type="button" data-theme-toggle
                 aria-label="Switch to dark mode" aria-pressed="false" title="Switch to dark mode">
             <svg class="theme-toggle__moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                 <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
