@@ -937,6 +937,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #33 | `docs/phase3-features` | `84e2ec9` | Recorded the service board and the company-email rule in this report and the README, and switched `bootstrap/app.php` to imported middleware names so Pint passes |
 | #34 | `docs/pr33-hash` | `f372207` | Recorded the PR #33 merge commit in the version-control table |
 | #35 | `fix/ux-pass` | `82356e2` | Stop stale caches hiding shipped features — the site's own stylesheet and script are now served with a content hash in the URL (`app/Support/AssetUrl.php`, three tests) — and tidy the booking row, the reservation books' note column and the dark-theme outline buttons |
+| #36 | `docs/ux-pass` | `aca4cfd` | Recorded the UX pass in this report and the README: the content-hash asset fix and its tests, the confirmation card re-proved on the hosted address, the PR #34 and #35 rows, and the reconciled counts |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
