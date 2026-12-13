@@ -1002,6 +1002,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #51 | `docs/pr50-hash` | `cf279d9` | Recorded the PR #49 and #50 merge commits in the version-control table |
 | #52 | `docs/pr51-hash` | `55732ae` | Recorded the PR #51 merge commit in the version-control table |
 | #53 | `feat/tab-icon-circle` | `ace3ff4` | Cut the tab icon into a circle: the 32px and 64px PNGs clipped with a transparent surround, the 180px home-screen icon a circle on the site's cream |
+| #54 | `docs/pr53-hash` | `89a3fb2` | Recorded the PR #52 and #53 merge commits in the version-control table |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
