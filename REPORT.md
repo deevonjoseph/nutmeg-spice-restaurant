@@ -161,7 +161,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 2,186 lines) organised into 27
+The design is hand-written CSS in one file (`public/css/app.css`, 2,238 lines) organised into 27
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -240,6 +240,13 @@ name and, cut into a circle and rasterised to 32px, 64px and 180px PNGs, is the 
 and a phone home screen show — so the tab carries the same face as the page rather than a drawn
 stand-in.
 
+Motion is used sparingly, but the home page has one deliberate flourish. Its three gallery
+photographs cross-fade to a second picture when the pointer rests on them — the snapper gives way to
+fried plantain, the nutmeg and cocoa to sacks of island spice, the dining room to a breakfast plate.
+Both photographs sit in the same rounded frame, with the second stacked over the first, so the grid
+never reflows; only its opacity and a gentle scale change over 0.4s. It is pure CSS, so it adds no
+JavaScript, and it stops under `prefers-reduced-motion`.
+
 ### 4.2 Information architecture
 
 ```
@@ -289,8 +296,8 @@ minmax(…, 1fr))`, so the number of columns falls away on its own with the spac
 The project stylesheet then adds three narrow-screen rules of its own:
 
 - **≤ 991.98px** — tighter navigation padding, since the links now stack in the collapsed panel.
-- **≤ 767.98px** — menu rows become a two-column name/price layout with the photograph hidden, and
-  section headings align to the top of their text.
+- **≤ 767.98px** — each menu row keeps its dish photograph as a thumbnail on the left, with the name,
+  description and price beside it, and section headings align to the top of their text.
 - **≤ 575.98px** — the hero image becomes square, and the lightbox's prev/next buttons move from the
   sides of the screen to the bottom, within thumb reach.
 
@@ -311,7 +318,8 @@ scroll horizontally (measured inside the page, and again through the published a
 | Images | Every `<img>` has a descriptive `alt`, or `alt=""` when it is decorative beside a caption that already says the same thing |
 | Forms | Every input has a real `<label>`; errors are announced through `role="alert"` blocks tied to the field |
 | Tooltips | The opening-hours badge has a tooltip that both hover and keyboard focus open (`aria-describedby`) |
-| Motion | `prefers-reduced-motion` disables the reveal animations and the scroll behaviour |
+| Motion | `prefers-reduced-motion` disables the reveal animations, the home gallery's cross-fade and the scroll behaviour |
+| Hover photographs | A home-gallery photo also swaps on keyboard focus; its second image is decorative (`alt=""`, `aria-hidden`) and the resting photo keeps its description |
 | Colour | Body text on cream is ~14:1; the spice accent on white is ~5.3:1, above AA for normal text |
 | Lightbox | Focus moves into the dialog, is trapped there, and returns to the thumbnail on close; Escape closes it |
 
@@ -478,7 +486,7 @@ Counts at the end of the project:
 | Models | 5 | ~354 |
 | Migrations | 7 project + 3 framework | ~404 |
 | Views | 30 | ~2,681 |
-| CSS | 1 | 2,186 |
+| CSS | 1 | 2,238 |
 | JavaScript | 1 | 861 |
 | Tests | 8 | ~1,220 |
 
@@ -782,6 +790,8 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Area | Checked |
 | --- | --- |
 | Layout | All pages at 280, 320, 360, 390, 414, 768, 834, 1,024, 1,280, 1,440, 1,920 and 2,560px; no horizontal scroll at any width |
+| Hover previews | Resting on — or tabbing to — each home-gallery photograph cross-fades it to its second picture; the resting photo's `alt` is unchanged and the second is hidden from assistive tech |
+| Menu photos on phones | At 390px every dish row keeps its thumbnail on the left, beside the name, description and price, with no horizontal scroll |
 | Console | Zero errors on every public page and every dashboard page |
 | Navigation | Every link, the mobile menu button, the active state, sign out |
 | Keyboard | Skip link, tab order through the nav and both forms, lightbox focus trap, Escape to close |
@@ -824,6 +834,8 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | A booking request with no time chosen did **visibly nothing** | The offered times are invisible radio inputs on a `novalidate` form, so the browser did not step in and the page gave no clue why the button had no effect | The page now ships a hidden `[data-booking-slot-error]` hint that `js/app.js` reveals on an invalid submit (and styles the slot grid with `.is-invalid`), cleared the moment a time is chosen; a feature test asserts the hint is present (PR #39) |
 | A network that blocks a public CDN would silently strip the site's JavaScript | jQuery and Bootstrap were loaded from `cdn.jsdelivr.net`/`code.jquery.com`, so a blocked or filtered request left a finished-looking page whose menus, booking card and alerts simply never ran — a failure a visitor cannot act on | Served pinned copies of both from the site's own `public/vendor` folder through the same content-hash helper, and added a test that fails if they are pointed back at a CDN (PR #38) |
 | The one screen a visitor should never meet unbranded was the error page | No `resources/views/errors/` views existed, so a wrong address or a refused action fell through to the framework's own bare page: no brand, no navigation, no theme switch and no link back into the site | Added a shared error layout and one view per status (403, 404, 419, 429, 500, 503) that reuse the site's palette and the pre-paint theme read, plus four feature tests (PR #45) |
+| The menu showed no dish photographs on a phone | The ≤767.98px rule set `display: none` on `.menu-item__image`, so every thumbnail vanished below 768px | Replaced the rule with a thumbnail-left layout that keeps the photo and places the name, description and price beside it (PR #57) |
+| The theme switch sat flush against the last navigation button | The switch carried `ms-lg-0`, so it touched the Sign out (or Register) button with no gap at all | Gave it a `1rem` start margin at the `lg` breakpoint (`ms-lg-3`), so it reads as its own control (PR #56) |
 
 ### 6.6 Deployment
 
@@ -855,7 +867,7 @@ Steps taken:
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
 container, where it migrated, seeded and passed the full smoke test of the day (the suite has since
-grown to 48 checks — § 6.7). Because Aiven requires
+grown to 49 checks — § 6.7). Because Aiven requires
 TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
 verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
 rather than rewriting config.
@@ -899,7 +911,7 @@ Run against the public URL with the smoke test from § 6.3:
 
 ```
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
-→ 48 checks, 0 failed
+→ 49 checks, 0 failed
 ```
 
 So the login gate, the shared sign-in / create-account screen, the five pages, the database-driven menu,
@@ -930,7 +942,7 @@ card with a live six-digit code ("Your booking code is 277 286"). Signing in as 
 `/my-bookings` listed the same table under **Coming up**, matched to the address they signed in with.
 Both that row and an earlier probe row were then deleted from the owner's book, so the demo data was
 left as it was found. The served HTML carries versioned asset URLs
-(`css/app.css?v=bded21466b`, `js/app.js?v=48a46eadc6`) and serves jQuery and Bootstrap from the site's
+(`css/app.css?v=9dcb0b6b01`, `js/app.js?v=48a46eadc6`) and serves jQuery and Bootstrap from the site's
 own `public/vendor` folder — so a browser that had cached an earlier script now loads the current one,
 and a CDN outage cannot strip the scripts behind the menus, the card and the alerts.
 
@@ -939,7 +951,14 @@ behaviours were re-checked on the hosted address rather than assumed: a delibera
 answered **404** with the site's own shell — the brand, the light/dark switch and the footer, and the
 title "Page not found · Nutmeg & Spice" — instead of the framework's bare page, and the full smoke
 test passed again on the public URL (`BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs`
-→ 48 checks, 0 failed) against the newly deployed code.
+→ 49 checks, 0 failed) against the newly deployed code.
+
+After the gallery and menu phase merged (PR #57) the site was redeployed to the head of `main` and the
+change was re-checked on the hosted address rather than assumed: signing in as the demo member and
+resting on each home-gallery photograph cross-faded it to its second picture (the overlay's opacity
+went from 0 to 1), and at a 390px phone width every dish row rendered its thumbnail on the left
+instead of hiding it. The same smoke run (→ 49 checks, 0 failed) passed against the newly deployed
+code.
 
 ### 6.8 Version control
 
@@ -1003,6 +1022,9 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #52 | `docs/pr51-hash` | `55732ae` | Recorded the PR #51 merge commit in the version-control table |
 | #53 | `feat/tab-icon-circle` | `ace3ff4` | Cut the tab icon into a circle: the 32px and 64px PNGs clipped with a transparent surround, the 180px home-screen icon a circle on the site's cream |
 | #54 | `docs/pr53-hash` | `89a3fb2` | Recorded the PR #52 and #53 merge commits in the version-control table |
+| #55 | `docs/pr54-hash` | `fd0150a` | Recorded the PR #54 merge commit in the version-control table |
+| #56 | `fix/nav-theme-toggle-spacing` | `6fb5041` | Gave the navigation's theme switch a `1rem` gap from the Sign out / Register button it sat against (§ 6.5) |
+| #57 | `feat/gallery-hover-and-mobile-menu-images` | `a5efd76` | Added the home gallery's hover photo swap and kept the dish thumbnails on phones (§ 4.1, § 4.3) |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
