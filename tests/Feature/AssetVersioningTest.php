@@ -45,4 +45,37 @@ class AssetVersioningTest extends TestCase
     {
         $this->assertSame(asset('js/does-not-exist.js'), AssetUrl::build('js/does-not-exist.js'));
     }
+
+    /**
+     * The two JavaScript libraries the site leans on are served from this
+     * site's own /vendor folder, not a public CDN.
+     *
+     * When a network, a firewall or a browser extension drops a CDN script,
+     * the page still looks finished but the code that drives the booking
+     * confirmation card and the navigation simply never runs — a silent
+     * failure a visitor cannot see or report. Loading the pinned copies from
+     * our own origin removes that whole class of failure.
+     */
+    public function test_the_javascript_libraries_are_served_from_this_site(): void
+    {
+        $html = $this->get('/login')->assertOk()->getContent();
+
+        // Bootstrap and jQuery are named, so a future edit that pulls them
+        // back off a CDN fails here rather than in a visitor's browser.
+        $this->assertStringContainsString('vendor/bootstrap-5.3.3.bundle.min.js', $html);
+        $this->assertStringContainsString('vendor/jquery-3.7.1.min.js', $html);
+
+        foreach (['code.jquery.com', 'cdn.jsdelivr.net'] as $cdn) {
+            $this->assertStringNotContainsString(
+                $cdn,
+                $html,
+                "The page should not load JavaScript from {$cdn}; serve it from /vendor instead."
+            );
+        }
+
+        // The files the page points at must actually be shipped in /public.
+        foreach (['vendor/bootstrap-5.3.3.bundle.min.js', 'vendor/jquery-3.7.1.min.js'] as $path) {
+            $this->assertFileExists(public_path($path));
+        }
+    }
 }

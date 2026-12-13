@@ -2,9 +2,9 @@
 #
 # A small PHP 8.5 CLI image with the extensions Laravel and MySQL need, plus
 # Composer, then the application itself. No Node build is required: the layout
-# loads Bootstrap and jQuery from a CDN and uses the hand-written
-# public/css/app.css and public/js/app.js, which are committed to the repo, so
-# the container only needs PHP. The lock file resolves against PHP 8.4+.
+# loads Bootstrap and jQuery from the site's own public/vendor folder and uses
+# the hand-written public/css/app.css and public/js/app.js, all committed to the
+# repo, so the container only needs PHP. The lock file resolves against PHP 8.4+.
 FROM php:8.5-cli
 
 # pdo_mysql drives the database; mbstring, bcmath and zip are used by Laravel

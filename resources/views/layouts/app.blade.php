@@ -36,8 +36,10 @@
     <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {{-- Bootstrap supplies the grid and the components; the identity comes
-         from css/app.css, which is loaded afterwards so it can override. --}}
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+         from css/app.css, which is loaded afterwards so it can override.
+         Bootstrap and jQuery are served from this site's own /vendor folder
+         rather than a public CDN: see the note at the foot of this layout. --}}
+    <link href="{{ \App\Support\AssetUrl::build('vendor/bootstrap-5.3.3.min.css') }}" rel="stylesheet">
     {{-- The site's own stylesheet and script carry a content hash so a deploy
          that changes them cannot be masked by a browser's cached copy. --}}
     <link href="{{ \App\Support\AssetUrl::build('css/app.css') }}" rel="stylesheet">
@@ -180,11 +182,18 @@
     </div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-{{-- jQuery is on the course's approved list and is used for the contact
-     form's Ajax submission in js/app.js. --}}
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"
-        integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+<!-- Bootstrap and jQuery are served from this site's own /vendor folder, not
+     from a public CDN. A CDN script that a network, a firewall or a browser
+     extension decides not to run leaves the page looking normal while the
+     JavaScript that drives the confirmation card, the menus and the alerts is
+     simply absent — the components then do nothing, with no error a visitor
+     could act on. Hosting the pinned copies ourselves means those libraries
+     load from the same origin as the site and cannot be dropped without the
+     site itself failing to load. -->
+<script src="{{ \App\Support\AssetUrl::build('vendor/bootstrap-5.3.3.bundle.min.js') }}"></script>
+{{-- jQuery is on the course's approved list and is used for the contact form
+     and the booking confirmation's Ajax submission in js/app.js. --}}
+<script src="{{ \App\Support\AssetUrl::build('vendor/jquery-3.7.1.min.js') }}"></script>
 <script src="{{ \App\Support\AssetUrl::build('js/app.js') }}" defer></script>
 @stack('scripts')
 </body>
