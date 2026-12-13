@@ -86,6 +86,11 @@
                 <li class="nav-item"><a class="nav-link" href="{{ route('contact') }}">Contact</a></li>
 
                 @auth
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('bookings.mine') ? 'active' : '' }}"
+                           href="{{ route('bookings.mine') }}">My bookings</a>
+                    </li>
+
                     @if (auth()->user()->isStaff())
                         <li class="nav-item">
                             <a class="nav-link nav-link--accent" href="{{ route('staff.dashboard') }}">
