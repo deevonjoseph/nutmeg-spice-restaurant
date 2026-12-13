@@ -972,6 +972,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #39 | `fix/booking-validation-feedback` | `c0541a9` | Made an invalid booking submit say why: the times are invisible radios on a `novalidate` form, so submitting without one was doing visibly nothing; the page now reveals a "Please choose one of the times above" hint and marks the slot grid, cleared once a time is chosen, with a feature test |
 | #40 | `feat/my-bookings` | `1666ad5` | Gave a signed-in member a **My bookings** page: the tables held under their own address, split into what is coming up and what is past, each with its code, matched case-insensitively against the address on the booking with no schema change, and five feature tests |
 | #41 | `docs/my-bookings` | `e99a984` | Recorded the member **My bookings** page, the self-hosted Bootstrap and jQuery and the booking form's "choose a time" hint in this report and the README, and reconciled every figure with the shipped code (64 tests, 39 routes) |
+| #42 | `docs/pr41-hash` | `e26a461` | Recorded the PR #41 merge commit in the version-control table |
+| #43 | `docs/hosted-verification` | `4187528` | Refreshed § 6.7 after the hosted deploy: the booking form's "choose a time" hint, a fresh Ajax booking whose card carried code `277 286`, the member's `/my-bookings` page listing that table, the cleanup of both test rows, and the current versioned asset hashes |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
