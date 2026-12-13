@@ -38,6 +38,7 @@ cannot open the owner's dashboard.
 | **Contact** `/contact` | Address, hours, a map link, and a contact form that stores the message in the database — with a plain POST fallback and an Ajax path that answers with JSON |
 | **Book a table** `/book` | The one page open without signing in: pick a date and a party size, see only the seating times that can still take the party, and request the table. Submitting opens a confirmation card with the reserved date, time and party size, plus a six-digit booking code the host uses to find the table on arrival — and the same form posts normally, with a flash alert, when JavaScript is off |
 | **Login / Register** | Sign in with your own account, or create one on the same page |
+| **My bookings** `/my-bookings` | A signed-in member's own tables: every reservation held under the address they signed up with, split into **Coming up** and **Earlier visits**, each card carrying the code to show at the door |
 
 Every page also carries a **light / dark mode switch** in the navigation. The site starts light, and
 the switch repaints the whole site from a single dark palette; the choice is remembered in the
@@ -78,19 +79,21 @@ dish switched off here leaves the public menu at once.
 | Framework | Laravel | 13.45.0 |
 | Language | PHP | 8.5.12 |
 | Database | MySQL 8.4 (Aiven, managed) / MariaDB (local) | 8.4 / 10.11.16 |
-| Layout & components | Bootstrap | 5.3.3 (CDN) |
+| Layout & components | Bootstrap | 5.3.3 (self-hosted) |
 | Front end | Blade templates, hand-written CSS, vanilla JavaScript + jQuery | jQuery 3.7.1 |
 | Web server | PHP built-in server (Render) / Apache (XAMPP, local) | 8.5 / 2.4.x |
 | Tests | PHPUnit (SQLite in memory) | 11.x |
 | Hosting | Render — free Docker web service, served over HTTPS | — |
 
-Bootstrap 5.3.3 is loaded from jsDelivr. It supplies the responsive grid (`container`, `row`,
+Bootstrap 5.3.3 and jQuery 3.7.1 are served from the site's own `public/vendor` folder, not a public
+CDN, so a network or extension that blocks the CDN cannot silently strip the JavaScript behind the
+menus, the booking card and the alerts. Bootstrap supplies the responsive grid (`container`, `row`,
 `col-*`), the flash-message alerts with their dismiss button, the paginator markup, and the handful of
 utility classes the views use (`mb-3`, `d-flex`, `w-100`). It is not the design: `public/css/app.css`
 is loaded **after** Bootstrap and owns the identity — palette, typography, hero, dish cards, gallery,
-dashboard — overriding Bootstrap's defaults wherever the two meet. The site's own two files are served
-with a content hash in the URL (`app/Support/AssetUrl.php`), so a deploy that changes either one is a
-new URL and no browser can keep serving a cached copy.
+dashboard — overriding Bootstrap's defaults wherever the two meet. All four files are served with a
+content hash in the URL (`app/Support/AssetUrl.php`), so a deploy that changes any of them is a new URL
+and no browser can keep serving a cached copy.
 
 ---
 
@@ -135,20 +138,21 @@ config/
   staff.php                     the restaurant's own email domain (STAFF_EMAIL_DOMAIN)
 
 public/
-  css/app.css                   2,035 lines, 25 numbered sections
-  js/app.js                     826 lines, 14 features
+  css/app.css                   2,154 lines, 26 numbered sections
+  js/app.js                     861 lines, 14 features
   images/                       25 photographs (see credits below)
+  vendor/                       pinned jQuery 3.7.1 and Bootstrap 5.3.3 (css + js)
 
 resources/views/
   layouts/app.blade.php         shell: skip link, nav, flash messages, footer
-  pages/                        home, about, menu, gallery, contact, book
+  pages/                        home, about, menu, gallery, contact, book, my-bookings
   auth/                         login (sign in and create account on one page)
   admin/                        dashboard, partials/nav, messages/, bookings/, menu/
   staff/                        service board: dashboard, bookings/, menu/, messages/, partials/
 
-routes/web.php                  38 routes: guest, reservations (public), the gated pages, the admin dashboard, the staff board
+routes/web.php                  39 routes: guest, reservations (public), the gated pages, the member's own bookings, the admin dashboard, the staff board
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  6 suites, 57 tests, 237 assertions
+tests/Feature/                  7 suites, 64 tests, 260 assertions
 ```
 
 ---
@@ -183,7 +187,7 @@ php artisan serve        # or point Apache at the public/ directory
 ### Tests
 
 ```bash
-php artisan test                    # 57 feature tests, 237 assertions
+php artisan test                    # 64 feature tests, 260 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
