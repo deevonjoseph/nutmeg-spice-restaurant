@@ -29,7 +29,7 @@
                               data-booking-controls
                               data-availability-url="{{ route('book.availability') }}">
                             <div class="row g-3 align-items-end">
-                                <div class="col-12 col-sm-6">
+                                <div class="col-12 col-sm-6 col-lg-5">
                                     <label class="form-label" for="booking_date">Date</label>
                                     <input type="date" name="booking_date" id="booking_date"
                                            class="form-control"
@@ -37,7 +37,7 @@
                                            min="{{ $minDate }}" max="{{ $maxDate }}" required>
                                 </div>
 
-                                <div class="col-12 col-sm-4">
+                                <div class="col-12 col-sm-6 col-lg-3">
                                     <label class="form-label" for="party_size">Guests</label>
                                     <select name="party_size" id="party_size" class="form-select">
                                         @for ($size = $minParty; $size <= $maxParty; $size++)
@@ -48,7 +48,7 @@
                                     </select>
                                 </div>
 
-                                <div class="col-12 col-sm-2">
+                                <div class="col-12 col-lg-4">
                                     <button type="submit" class="btn btn-outline-dark w-100"
                                             data-booking-check>Check times</button>
                                 </div>

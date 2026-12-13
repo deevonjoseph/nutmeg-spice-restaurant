@@ -92,7 +92,7 @@
                 <p class="admin-empty">No reservations to show here yet. Bookings made on the public page will appear in this list.</p>
             @else
                 <div class="table-responsive">
-                    <table class="table admin-table align-middle">
+                    <table class="table admin-table admin-table--bookings align-middle">
                         <thead>
                             <tr>
                                 <th scope="col">When</th>
