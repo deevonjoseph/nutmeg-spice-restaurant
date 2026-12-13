@@ -911,12 +911,17 @@ reservation book, then cancelled so its seats returned to the public list. The p
 real browser at desktop and phone widths with zero console errors, no horizontal overflow, and the
 stylesheet, jQuery and webfonts all loading over HTTPS.
 
-The **confirmation card** was re-proved on the hosted address after the stale-asset fix, on the
-browser the report was written from: a real booking submitted over Ajax opened the card with a live
-six-digit code ("Your booking code is 218 380"), and the row was then deleted from the owner's book so
-the demo data was untouched. The served HTML carries versioned asset URLs
-(`css/app.css?v=aee498a1f0`, `js/app.js?v=8f503c8b1f`), so a browser that had cached the earlier
-script now loads the current one — which is the whole point of the fix.
+The **confirmation card**, the booking form's guidance and the member's own book were re-proved on the
+hosted address after the last phase merged, on the browser the report was written from. Submitting the
+form with no time chosen revealed the hint — "Please choose one of the times above — pick any that
+still have seats." — and choosing a time cleared it; a real booking then submitted over Ajax opened the
+card with a live six-digit code ("Your booking code is 277 286"). Signing in as that member and opening
+`/my-bookings` listed the same table under **Coming up**, matched to the address they signed in with.
+Both that row and an earlier probe row were then deleted from the owner's book, so the demo data was
+left as it was found. The served HTML carries versioned asset URLs
+(`css/app.css?v=fc995015e6`, `js/app.js?v=48a46eadc6`) and serves jQuery and Bootstrap from the site's
+own `public/vendor` folder — so a browser that had cached an earlier script now loads the current one,
+and a CDN outage cannot strip the scripts behind the menus, the card and the alerts.
 
 ### 6.8 Version control
 
