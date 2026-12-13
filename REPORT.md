@@ -966,6 +966,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #38 | `chore/self-host-libraries` | `ec65745` | Served jQuery 3.7.1 and Bootstrap 5.3.3 from the site's own `public/vendor` folder instead of a public CDN, so a network that blocks the CDN cannot silently strip the booking card and the menus, with a fourth asset test that fails if the libraries are pointed back at a CDN |
 | #39 | `fix/booking-validation-feedback` | `c0541a9` | Made an invalid booking submit say why: the times are invisible radios on a `novalidate` form, so submitting without one was doing visibly nothing; the page now reveals a "Please choose one of the times above" hint and marks the slot grid, cleared once a time is chosen, with a feature test |
 | #40 | `feat/my-bookings` | `1666ad5` | Gave a signed-in member a **My bookings** page: the tables held under their own address, split into what is coming up and what is past, each with its code, matched case-insensitively against the address on the booking with no schema change, and five feature tests |
+| #41 | `docs/my-bookings` | `e99a984` | Recorded the member **My bookings** page, the self-hosted Bootstrap and jQuery and the booking form's "choose a time" hint in this report and the README, and reconciled every figure with the shipped code (64 tests, 39 routes) |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
