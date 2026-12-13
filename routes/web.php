@@ -10,6 +10,10 @@ use App\Http\Controllers\ContactController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\Staff\BookingController as StaffBookingController;
+use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\MenuController as StaffMenuController;
+use App\Http\Controllers\Staff\MessageController as StaffMessageController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,11 +21,16 @@ use Illuminate\Support\Facades\Route;
 | Throttling
 |--------------------------------------------------------------------------
 | Every throttled route passes a third argument naming its own bucket, as in
-| 'throttle:5,1,login'. Without that name the framework keys the counter on
+| 'throttle:10,1,login'. Without that name the framework keys the counter on
 | the visitor's address alone, so all guest routes share one tally: a visitor
 | who redraws the booking calendar a few times would spend the sign-in
 | allowance and be locked out of logging in. The name keeps each route's
 | allowance to itself.
+|
+| Sign-in allows ten attempts a minute. A shared address — an office or a cafe
+| behind one NAT — can legitimately produce several sign-ins in a minute, and
+| the verification suite alone makes five; ten is still far below what a
+| password guessing run needs, but leaves an honest visitor room to mistype.
 */
 
 /*
@@ -33,7 +42,7 @@ use Illuminate\Support\Facades\Route;
 */
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1,login')->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1,login')->name('login.attempt');
 
     Route::get('/register', [AuthController::class, 'createRegistration'])->name('register');
     Route::post('/register', [AuthController::class, 'storeRegistration'])->middleware('throttle:5,1,register')->name('register.store');
@@ -110,4 +119,29 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/menu/{menuItem}/edit', [MenuItemController::class, 'edit'])->name('menu.edit');
     Route::put('/menu/{menuItem}', [MenuItemController::class, 'update'])->name('menu.update');
     Route::delete('/menu/{menuItem}', [MenuItemController::class, 'destroy'])->name('menu.destroy');
+});
+
+/*
+|--------------------------------------------------------------------------
+| The service board
+|--------------------------------------------------------------------------
+| The screen a colleague uses during a shift. 'auth' sends a guest to the
+| login page; 'staff' stops a diner who types the address by hand. The owner
+| may open it too, but a staff account cannot open /admin.
+*/
+Route::middleware(['auth', 'staff'])->prefix('staff')->name('staff.')->group(function () {
+    Route::get('/', [StaffDashboardController::class, 'index'])->name('dashboard');
+
+    // Reservations, and the six-digit code a guest shows at the door.
+    Route::get('/bookings', [StaffBookingController::class, 'index'])->name('bookings.index');
+    Route::post('/bookings/{booking}/status', [StaffBookingController::class, 'updateStatus'])->name('bookings.status');
+
+    // The "86" board.
+    Route::get('/menu', [StaffMenuController::class, 'index'])->name('menu.index');
+    Route::post('/menu/{menuItem}/availability', [StaffMenuController::class, 'toggle'])->name('menu.toggle');
+
+    // The contact inbox, with its read and replied flags.
+    Route::get('/messages', [StaffMessageController::class, 'index'])->name('messages.index');
+    Route::post('/messages/{message}/read', [StaffMessageController::class, 'toggleRead'])->name('messages.read');
+    Route::post('/messages/{message}/replied', [StaffMessageController::class, 'toggleReplied'])->name('messages.replied');
 });

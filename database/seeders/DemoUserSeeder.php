@@ -6,9 +6,10 @@ use App\Models\User;
 use Illuminate\Database\Seeder;
 
 /**
- * The two demo accounts used in testing and in the report.
+ * The three demo accounts used in testing and in the report: the owner, a
+ * diner, and a member of staff on the restaurant's own email domain.
  *
- * Both passwords are hashed by the model's `password => hashed` cast, so only
+ * Every password is hashed by the model's `password => hashed` cast, so only
  * a bcrypt hash is ever written to the column. The plain words below exist
  * only so the report can state how to sign in.
  */
@@ -31,6 +32,15 @@ class DemoUserSeeder extends Seeder
                 'name' => 'Guest Diner',
                 'password' => '123',
                 'role' => User::ROLE_MEMBER,
+            ],
+        );
+
+        User::updateOrCreate(
+            ['email' => 'staff@nutmegspice.gd'],
+            [
+                'name' => 'Host Marcia',
+                'password' => '123',
+                'role' => User::ROLE_STAFF,
             ],
         );
     }

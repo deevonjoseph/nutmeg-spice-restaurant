@@ -35,12 +35,12 @@ class AppServiceProvider extends ServiceProvider
         Paginator::useBootstrapFive();
 
         // The nav badge and the dashboard read the unread count. Guests and
-        // members never see the dashboard, so they get a plain zero and the
-        // database is only asked for admins.
-        View::composer(['layouts.app', 'admin.*'], function ($view): void {
+        // members never see either, so they get a plain zero and the database
+        // is only asked for people who work in the restaurant.
+        View::composer(['layouts.app', 'admin.*', 'staff.*'], function ($view): void {
             $user = auth()->user();
 
-            $view->with('unreadCount', $user && $user->isAdmin()
+            $view->with('unreadCount', $user && $user->isStaff()
                 ? ($this->unreadCount ??= Message::where('is_read', false)->count())
                 : 0);
         });
