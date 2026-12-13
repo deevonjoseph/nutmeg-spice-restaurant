@@ -15,6 +15,7 @@ menu, a contact form that stores messages, and a public table-reservation page w
 | **Database** | MySQL 8.4 on Aiven (managed, TLS); MariaDB 10.11.16 for local development |
 | **Demo owner account** | `admin@nutmegspice.test` / `123` |
 | **Demo member account** | `member@nutmegspice.test` / `123` |
+| **Demo staff account** | `staff@nutmegspice.gd` / `123` |
 
 ---
 
@@ -48,7 +49,7 @@ made on the public page lands in the database and appears in the owner's reserva
 | 2 | A working login system that visitors must pass through | § 4.6, § 6.2 — `auth` middleware, `redirectGuestsTo('/login')` |
 | 3 | A contact form that stores messages in MySQL | § 5, § 6.2 — `messages` table, `ContactController` |
 | 4 | A responsive, accessible design with transitions, tooltips and alt text | § 4.3, § 4.4 |
-| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 13 features |
+| 5 | JavaScript that adds real interaction, not decoration | § 4.5 — 14 features |
 | 6 | PHP and MySQL used safely: prepared statements, hashed passwords | § 4.7 — Eloquent binding, bcrypt |
 | 7 | A framework integrated properly (CMS or framework) | § 3.1 — Laravel with routes, controllers, models, migrations |
 | 8 | Version control: feature branches, meaningful commits, pull requests | § 6.8 — a feature branch and a merged pull request for each phase |
@@ -94,6 +95,7 @@ photographs are real, openly licensed pictures of Caribbean food and kitchens, c
 | Someone with a question | "How do I reach you?" | The contact form — the message lands in the owner's inbox |
 | A curious diner | "What is this place like?" | The About page and the Gallery |
 | The owner | "Did anyone write to us? Who is booked in? What is on the menu?" | The dashboard, the inbox, the reservation book and menu management |
+| A colleague on shift | "Who is coming in, is their table held, has this dish run out?" | The service board — today's covers, the reservation book with a code lookup, the "86" board and the shared inbox |
 
 ### 2.3 What the site must do for the business
 
@@ -159,7 +161,7 @@ reasons that matter to this project specifically:
 
 ### 3.3 Front end
 
-The design is hand-written CSS in one file (`public/css/app.css`, 1,665 lines) organised into 23
+The design is hand-written CSS in one file (`public/css/app.css`, 2,004 lines) organised into 25
 numbered sections, with the whole palette and type scale defined as custom properties in a `:root`
 block.
 
@@ -232,15 +234,20 @@ Login  ──►  Home  ──►  About / Menu / Gallery / Contact
               │
               └── Book a table  (open to anyone, no account needed)
               │
-              └── (admin only)  Dashboard ──► Inbox
-                                           ├─► Reservations
-                                           └─► Menu management
+              ├── (owner)   Dashboard ──► Overview ──► Inbox
+              │                            ├─► Reservations
+              │                            └─► Menu management
+              │
+              └── (staff)   Service board ──► Today
+                                              ├─► Reservations (+ code lookup)
+                                              ├─► The "86" board
+                                              └─► Inbox
 ```
 
 - **Navigation** is one sticky bar: the wordmark, six links (Home, About, Menu, Gallery, Book a table,
   Contact), the live open/closed badge, the light / dark switch, and either Sign in / Register or —
   once signed in — Sign out, with the owner's **Dashboard** link carrying the unread count as a small
-  badge.
+  badge and the team's **Service board** link beside it.
 - **Every page** has one `<h1>`, a section eyebrow, and a clear primary action, so a visitor always
   knows where they are and what to do next.
 - **The menu** is grouped by section, each section headed by its name and description from the
@@ -249,6 +256,9 @@ Login  ──►  Home  ──►  About / Menu / Gallery / Contact
   size, then the times that can actually seat them, then the guest's name and address.
 - **The dashboard** uses a sub-navigation (Overview, Inbox with a count, Reservations, Menu) so the
   owner can move between the jobs without going back through the site.
+- **The service board** is the same idea for the floor: a sub-navigation (Today, Reservations, 86
+  board, Inbox) and the same cards and tables, so a colleague reads a screen they already understand.
+  It is reached only with an account on the restaurant's own email domain.
 
 ### 4.3 Responsive design
 
@@ -333,7 +343,7 @@ mobile navigation menu (Bootstrap's collapse component, which manages `aria-expa
 
 ### 4.6 PHP and Laravel implementation
 
-**Routes** (`routes/web.php`, 30 application routes) are in four groups:
+**Routes** (`routes/web.php`, 35 application routes) are in five groups:
 
 ```php
 Route::middleware('guest')->group(...);                       // login, register
@@ -341,6 +351,8 @@ Route::middleware('auth')->group(...);                        // home, about, me
 Route::prefix('book')->name('book.')->group(...);             // reservations — the one public group, no auth
 Route::prefix('admin')->name('admin.')
      ->middleware(['auth', 'admin'])->group(...);             // dashboard, inbox, reservations, menu CRUD
+Route::prefix('staff')->name('staff.')
+     ->middleware(['auth', 'staff'])->group(...);             // service board: today, reservations, 86 board, inbox
 ```
 
 The booking group is deliberately outside `auth`: a guest has to be able to book a table without an
@@ -351,7 +363,7 @@ rather than folded into a controller.
 
 | Controller | Responsibility |
 | --- | --- |
-| `AuthController` | Sign in (with session regeneration), create an account on the same page (bcrypt hash, member role), sign out |
+| `AuthController` | Sign in (with session regeneration), create an account on the same page (bcrypt hash, role derived from the address), sign out |
 | `HomeController` | Featured dishes, the computed open status |
 | `MenuController` | Available dishes grouped by section, ordered by each section's position |
 | `ContactController` | Validate, store, and answer either with a redirect + flash or with JSON for Ajax |
@@ -361,12 +373,24 @@ rather than folded into a controller.
 | `Admin\MessageController` | Paginated inbox, read/unread toggle, delete |
 | `Admin\BookingController` | The reservation book: upcoming / past / all, confirm or cancel a table, delete |
 | `Admin\MenuItemController` | Index, create, store, edit, update, destroy — all validated |
+| `Staff\DashboardController` | The day's covers, parties and next arrival, plus the outstanding jobs (pending requests, unreplied messages) |
+| `Staff\BookingController` | The reservation book again, with a six-digit code lookup for the table a guest shows at the door, and confirm / release |
+| `Staff\MenuController` | The "86" board: flip a dish's availability without leaving the floor |
+| `Staff\MessageController` | The contact inbox with read and replied flags, so the team can share the job |
 
 The booking logic that both the public page and the admin book depend on lives in one service,
 `App\Services\BookingCalendar`, rather than in a controller: it owns the config (slot length, capacity,
 party limits, opening windows), works out which seatings are still free on a date, and counts the
 seats already taken. The public controller and the dashboard ask the same object the same question, so
 the number a guest sees and the number the owner sees cannot drift apart.
+
+The service board reuses that same service and the same models rather than a parallel copy: it reads
+the reservations the public page wrote and writes the availability the public menu reads. What makes
+it a *separate* interface is the gate, not a second implementation. `EnsureUserIsStaff` checks the
+signed-in account on every `/staff` request, and the rule lives in `config/staff.php`
+(`STAFF_EMAIL_DOMAIN`, default `nutmegspice.gd`) so that pointing the board at the real mailbox is one
+environment change; a blank domain switches the rule off rather than matching everything. The owner
+passes the gate too, so the same person can work either screen.
 
 **Models** carry the relationships and the few bits of presentation logic that belong to the data:
 
@@ -408,13 +432,14 @@ There is no upload path at all, so the server cannot be made to store an arbitra
 | Password theft | bcrypt through Laravel's `Hash` facade; plain passwords are never stored, logged or emailed |
 | SQL injection | Eloquent/query builder binding on every query; no string-built SQL anywhere in the project |
 | CSRF | `@csrf` on every form, checked by the `VerifyCsrfToken` middleware; the Ajax call sends the token in a header |
-| Broken access control | `auth` on every site route, `admin` (a small middleware returning 403) on every dashboard route; tested for guests, members and admins |
+| Broken access control | `auth` on every site route, `admin` (a small middleware returning 403) on every dashboard route, `staff` on every service-board route; tested for guests, diners, staff and the owner |
+| Role spoofing | A role is never taken from the request: registration derives it from the address through `User::roleForEmail()`, and `EnsureUserIsStaff` re-reads the signed-in account's role and domain on every request, so a diner cannot reach the board by editing a form |
 | Session fixation | `$request->session()->regenerate()` after a successful sign-in |
 | Stored XSS | Blade's `{{ }}` escapes by default; the inbox renders message bodies escaped |
 | Mass assignment | Models declare `$fillable`; only those fields are ever written |
 | Orphaned data | `restrictOnDelete()` on `menu_items.category_id` — a section with dishes cannot be deleted |
 | Information leakage | Validation messages are field-specific and never echo back a password |
-| Throttle collision | Each throttled route names its own counter (`throttle:5,1,login`, `throttle:30,1,availability`, and so on); without the name the framework keys every guest route on the visitor's address alone, so ordinary booking traffic could spend the sign-in allowance and lock a visitor out (§ 6.5) |
+| Throttle collision | Each throttled route names its own counter (`throttle:10,1,login`, `throttle:30,1,availability`, and so on); without the name the framework keys every guest route on the visitor's address alone, so ordinary booking traffic could spend the sign-in allowance and lock a visitor out (§ 6.5) |
 | Hosting | The public address is HTTPS at Render's edge (TLS terminated there, forwarded to the container); the database connection to Aiven is TLS-encrypted (`MYSQL_ATTR_SSL_CA`); cookies are `HttpOnly`, `SameSite=Lax` |
 
 ### 4.8 Code structure and file organisation
@@ -430,13 +455,13 @@ Counts at the end of the project:
 
 | Area | Files | Lines |
 | --- | --- | --- |
-| Controllers | 11 | ~808 |
-| Models | 5 | ~271 |
-| Migrations | 5 project + 3 framework | ~324 |
-| Views | 15 | ~1,575 |
-| CSS | 1 | 1,665 |
-| JavaScript | 1 | 747 |
-| Tests | 4 | ~641 |
+| Controllers | 15 | ~1,078 |
+| Models | 5 | ~354 |
+| Migrations | 7 project + 3 framework | ~404 |
+| Views | 21 | ~2,394 |
+| CSS | 1 | 2,004 |
+| JavaScript | 1 | 826 |
+| Tests | 5 | ~956 |
 
 ---
 
@@ -455,7 +480,7 @@ users                          categories
   name                           name
   email  (unique)                slug  (unique)
   password  (bcrypt)             description
-  role  ('admin' | 'member')     position
+  role  ('admin' | 'member' | 'staff')     position
   ...                            ...
                                     │ 1
                                     │
@@ -473,7 +498,7 @@ users                          categories
                                     ▲──────────┘
 
 messages          (independent of users: most senders have no account)
-  id, name, email, subject, body, is_read, created_at, updated_at
+  id, name, email, subject, body, is_read, is_replied, created_at, updated_at
 
 bookings          (also independent of users: a guest books without an account)
   id, name, email, phone, party_size, booking_date, booking_time,
@@ -491,12 +516,14 @@ bookings          (also independent of users: a guest books without an account)
 | `email` | varchar(255), unique | The login identifier |
 | `email_verified_at` | timestamp, nullable | Laravel's standard column, unused here |
 | `password` | varchar(255) | bcrypt hash |
-| `role` | varchar(20), default `member` | `admin` or `member` |
+| `role` | varchar(20), default `member` | `admin`, `member` or `staff` |
 | `remember_token` | varchar(100), nullable | Laravel's standard column |
 | `created_at`, `updated_at` | timestamps | |
 
 The role is a column rather than a roles table because a user has exactly one role, the site has no
-other account attributes to normalise, and a join on every request would buy nothing.
+other account attributes to normalise, and a join on every request would buy nothing. Registration
+picks the role from the address (`User::roleForEmail()`): an address on the restaurant's own domain
+becomes `staff`, anything else `member`, and an admin is made only by the seeder or by hand.
 
 **categories** — the menu sections.
 
@@ -539,6 +566,7 @@ in the dashboard rather than silently remove or orphan the food.
 | `subject` | varchar(255) | Short summary |
 | `body` | text | The message |
 | `is_read` | boolean, default 0 | Drives the unread badge |
+| `is_replied` | boolean, default 0 | The second flag the service board sets, so the team can see which enquiries are answered |
 | `created_at`, `updated_at` | timestamps | `created_at` orders the inbox |
 
 `messages` is intentionally **not** keyed to `users`. Most people who write in have never registered,
@@ -577,7 +605,7 @@ it to UTC and back would only invite an off-by-a-timezone error, and the site pi
 | Category → MenuItem | one to many | `category_id` foreign key, `restrictOnDelete` |
 | User → Message | none (by design) | — |
 | User → Booking | none (by design) | — |
-| User.role | one value per account | Column default `member`, checked by `EnsureUserIsAdmin` |
+| User.role | one value per account | Column default `member`, set at registration by `roleForEmail()`, checked by `EnsureUserIsAdmin` and `EnsureUserIsStaff` |
 
 Indexes exist on `users.email` (unique), `categories.slug` (unique), `menu_items.category_id` (the
 foreign key), `bookings (booking_date, booking_time)` (the availability check counts the seats taken
@@ -596,7 +624,7 @@ runs twice — once to draw the page, once under the lock at the moment of writi
 ### 5.4 Seed data
 
 `MenuSeeder` writes the four sections and sixteen dishes with their prices and photographs;
-`DemoUserSeeder` creates the two accounts; `MessageSeeder` writes three realistic enquiries, one of
+`DemoUserSeeder` creates the three accounts — owner, diner and staff; `MessageSeeder` writes three realistic enquiries, one of
 them unread, so the dashboard is not empty on a first visit. There is no booking seeder: a reservation
 is something a guest creates, so the reservation book starts empty and fills as people use the public
 page (the smoke test creates and removes one to prove the round trip).
@@ -606,7 +634,7 @@ php artisan migrate:fresh --seed
 ```
 
 was run before each testing round, and the database was returned to exactly sixteen dishes, three
-messages and two users at the end — every row a test created was deleted again.
+messages and three users at the end — every row a test created was deleted again.
 
 ---
 
@@ -616,7 +644,7 @@ messages and two users at the end — every row a test created was deleted again
 
 Three layers, from cheapest to most realistic:
 
-1. **40 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
+1. **54 PHPUnit feature tests** — the rules of the application, run against in-memory SQLite, in about
    a second.
 2. **A Node smoke test** (`scripts/smoke-test.mjs`) — real HTTP against a running server, local or
    hosted, checking the same journeys a person would take, and cleaning up after itself.
@@ -625,7 +653,7 @@ Three layers, from cheapest to most realistic:
 
 ### 6.2 Automated feature tests
 
-`php artisan test` → **40 passed, 173 assertions**.
+`php artisan test` → **54 passed, 231 assertions**.
 
 | Suite | Test | What it proves |
 | --- | --- | --- |
@@ -669,6 +697,20 @@ Three layers, from cheapest to most realistic:
 | Booking | every booking gets a unique six-digit code | two rows get distinct `\d{6}` codes, and the label groups them in threes to be read aloud |
 | Booking | the plain POST confirmation carries the booking code | the flash status contains the guest's grouped reference, so scripting-off guests see it too |
 | Booking | the admin book shows the booking code | the reservation book prints the guest's code beside their name |
+| StaffConsole | a guest is sent to the login page | all four service-board addresses |
+| StaffConsole | a member is refused | **403** on the board, reservations, 86 board and inbox |
+| StaffConsole | a staff account sees the service board | today's date, the guest's name and their grouped code |
+| StaffConsole | the owner may also open the service board | the owner is not locked out of the floor screen |
+| StaffConsole | the board finds a table by its code | a six-digit code lookup answers "Found a table" with the guest |
+| StaffConsole | an unknown code is reported clearly | `000000` → "No booking matches the code 000000." |
+| StaffConsole | a staff account can confirm and cancel a booking | status writes to `confirmed`, then `cancelled` |
+| StaffConsole | an invalid status is refused | `eaten` rejected, row left `pending` |
+| StaffConsole | the 86 board takes a dish off the public menu | flag flips, the public menu list drops to zero, pressing again restores it |
+| StaffConsole | a staff account can flag a message read and replied | both flags write |
+| StaffConsole | a company address registers as staff | `marcia@nutmegspice.gd` → `ROLE_STAFF`, redirected to the board |
+| StaffConsole | an outside address registers as a member | `guest@example.com` → `ROLE_MEMBER` |
+| StaffConsole | a staff sign-in lands on the service board | `/login` → `/staff` |
+| StaffConsole | the role for an address follows the configured domain | case-insensitive match, `notnutmegspice.gd` refused, blank domain disables the rule |
 
 The suites run against SQLite in memory, and `phpunit.xml` gives them their own `APP_URL`
 (`http://localhost`). Without that line, Laravel 13 builds test URLs from the application URL — which
@@ -686,7 +728,9 @@ booking page loads without an account, the availability endpoint returns only ti
 party, a booking is stored as a plain POST and a second one as the Ajax call that fills the
 confirmation card (checking the 201 carries the guest's name, seats, time and date), the owner's book
 is read for both rows and deletes them, and the page is re-read to prove they are gone — which is what
-proves the one public page really is public.
+proves the one public page really is public. It then signs in a second time as a **staff** account and
+checks the service board: the day's page, that a **diner is refused with a 403**, and that a table can
+be found by the six-digit code a guest shows at the door.
 
 It deletes the messages, the dish and the reservations it creates, so the demo data is untouched — and
 it proves it: after deleting, it re-reads the inbox and the reservation book and passes only once the
@@ -717,7 +761,7 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | Booking confirmation | Submitting a request opens the confirmation card with the reserved date, time and party size; the page does not reload; with JavaScript off the same form posts normally and the flash alert confirms |
 | Overbooking | Two browsers on the same last table; the second submission is refused, the first is kept |
 | Reservation book | Upcoming / past / all tabs, confirm, cancel (the seats reappear on the public list), delete behind a confirm |
-| Roles | Guest → login (except `/book`), member → 403 on the dashboard, admin → everything |
+| Roles | Guest → login (except `/book`), member → 403 on both the dashboard and the service board, staff → the board, admin → the dashboard and the board |
 | Database | Every write confirmed in MariaDB with a `SELECT` after the action |
 
 ### 6.5 Bugs found and fixed
@@ -736,6 +780,8 @@ BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 | The gallery pushed a 280px screen 7px wide | `.gallery-grid` used a fixed `minmax(260px, 1fr)` — a 260px tile in a 265px viewport | Clamped the three card grids to `min(…, 100%)` so a tile can shrink with the screen (PR #10) |
 | The extended smoke test kept reporting a deleted reservation as still present | Deleting in the dashboard redirects with a flash message that repeats the guest's name, and the next page load matched that flash text, not a lingering row | Consume the flash with a throwaway GET before re-reading the reservation book, then assert the row is genuinely gone |
 | Adding a booking check to the smoke test pushed the login form into a 429 | Every throttled route used Laravel's unnamed form (`throttle:5,1`), whose counter is keyed on the visitor's address rather than the route — so booking and availability traffic shared the sign-in allowance of five | Gave each route its own named counter (`throttle:5,1,login`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`) and added a test that six calendar checks leave the login form able to refuse a password |
+| The extended smoke suite passed once, then failed on its second sign-in | The suite now signs in five times (guest booking, admin, member, staff, and a wrong password), which sits exactly on the `throttle:5,1,login` cap; a second run inside the same minute, or a shared office address, was refused before the suite ever reached the new checks | Raised the sign-in allowance to **ten a minute** (`throttle:10,1,login`) — still far below a password-guessing run, but enough to leave room for a retry and for the suite |
+| The service board's 86 test asserted the wrong text | It looked for the dish name in the public menu after hiding it, but the console's own flash note still names the dish on the same page | Asserted the rendered list line — `Showing all 0 dishes.` — rather than the dish name |
 
 ### 6.6 Deployment
 
@@ -765,7 +811,7 @@ Steps taken:
 
 The image was proved before it ever reached the host: built locally and run against a real MySQL 8
 container, where it migrated, seeded and passed the full smoke test of the day (the suite has since
-grown to 39 checks — § 6.7). Because Aiven requires
+grown to 48 checks — § 6.7). Because Aiven requires
 TLS, the deployment adds `MYSQL_ATTR_SSL_CA` pointing at its committed CA; the published site was then
 verified end-to-end (next section), which confirmed that moving host was a matter of setting variables
 rather than rewriting config.
@@ -809,13 +855,14 @@ Run against the public URL with the smoke test from § 6.3:
 
 ```
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
-→ 39 checks, 0 failed
+→ 48 checks, 0 failed
 ```
 
 So the login gate, the shared sign-in / create-account screen, the five pages, the database-driven menu,
 both contact-form paths, the public reservation page and its availability endpoint, the plain-POST and
 Ajax confirmation paths of the booking form, the dashboard, the inbox, the reservation book, the full
-menu CRUD round-trip and the member's 403 all behave identically
+menu CRUD round-trip, the member's 403 and the staff service board — its sign-in, its pages and the
+six-digit code lookup — all behave identically
 on the public address — over HTTPS, from the same application code.
 
 During the tunnel phase, one run through the localhost.run fallback in a busy period reported 19
@@ -869,6 +916,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #28 | `docs/pr27-hash` | `81091a4` | Recorded the PR #27 merge commit in the version-control table |
 | #29 | `feat/booking-reference` | `3e094c8` | Gave every reservation a unique six-digit booking code: generated on create, shown on the confirmation card, in the flash summary and in the owner's reservation book, with three feature tests |
 | #30 | `feat/dark-mode` | `50887a5` | A light / dark switch in the navigation: one dark palette in `css/app.css`, a head script that restores the remembered choice before the first paint, and a layout test |
+| #31 | `docs/phase1-2-features` | `da67e9b` | Recorded the reservation's six-digit booking code and the light / dark switch in this report and the README |
+| #32 | `feat/staff-console` | `32ad4e6` | The **service board** — a second signed-in interface for the restaurant's own team (today's covers, the reservation book with a six-digit code lookup for the table a guest shows at the door, the "86" board, and the inbox with read and replied flags), gated by a company-email rule in `config/staff.php`, with 14 feature tests and a smoke suite grown to 48 checks |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
@@ -884,21 +933,24 @@ Commit messages state the change and the reason, for example
 the templates could be built against real data from the first day, and the menu page never had to be
 rewritten when it stopped being mock data.
 
-**Two locks instead of one.** Guests are sent to login and members get a 403 from the dashboard.
-Splitting those two ideas — "signed in" and "allowed" — is a small thing in code (`auth` and
-`admin`) but it is the difference between a members' area and an owner's area.
+**Three locks instead of one.** Guests are sent to login, members get a 403 from the dashboard, and
+diners are refused the service board. Splitting those ideas — "signed in", "allowed", and "allowed
+*here*" — is a small thing in code (`auth`, `admin` and `staff`) but it is the difference between a
+members' area, an owner's area and a staff area. The same middleware stayed reusable because the rule
+it reads lives in config, not in the route file.
 
 **Testing found real bugs, not just typos.** The EC$19.50 → EC$20 price error, the stretched badge
 and the misplaced menu photographs were all caught by looking at the site rather than by reading the
 code. The automated suites then locked those fixes in, so they cannot quietly come back.
 
-**The design stayed consistent.** One stylesheet of our own, one set of tokens, one type pairing across five
-public pages and three dashboard pages. Adding the dashboard meant reusing the existing cards,
-buttons and forms rather than inventing a second visual language.
+**The design stayed consistent.** One stylesheet of our own, one set of tokens, one type pairing across
+five public pages and every signed-in screen. Adding the dashboard, and then the service board, meant
+reusing the existing cards, buttons and forms rather than inventing a second visual language — the
+board is recognisably the same product as the site, which is the point.
 
 ### 7.2 Difficulties and what they cost
 
-**The test-suite 404s** were the hardest hour of the project. Forty tests would pass, the routes
+**The test-suite 404s** were the hardest hour of the project. Fifty-four tests would pass, the routes
 existed in `route:list --env=testing`, and yet the kernel answered 404 to a route registered inside
 the test itself. The cause was not routing at all: Laravel 13's test helpers build a URL from
 `APP_URL`, and mine contained the XAMPP subdirectory. Reading `MakesHttpRequests::prepareUrlForRequest`
@@ -970,10 +1022,14 @@ Nutmeg & Spice is a complete small-business website: five public pages behind a 
 a menu that lives in MySQL and is edited from a dashboard, a contact form whose messages are stored,
 read and answered, a public table-reservation page where a guest books against real availability —
 with the room's capacity enforced under a lock so a table cannot be oversold — and an owner's
-reservation book to confirm, cancel or delete from. The design is responsive, accessible and specific
+reservation book to confirm, cancel or delete from. It serves three audiences from one codebase: a
+**diner** who books a table and writes in, the **owner** who edits the menu and works the reservation
+book from the dashboard, and the restaurant's **own team**, who sign in with a company address and land
+on a service board built for a shift — today's covers, the table a guest shows at the door found by its
+six-digit code, an "86" board and a shared inbox. The design is responsive, accessible and specific
 to the restaurant rather than to a template. It is built on Laravel with the security the brief asks
-for — hashed passwords, bound queries, CSRF tokens, validation on every write, and two locks on the
-owner's tools — and it is
+for — hashed passwords, bound queries, CSRF tokens, validation on every write, and three gates on the
+behind-the-scenes tools — and it is
 versioned phase by phase on feature branches merged through pull requests. The site is deployed and
 verified over HTTPS at the address at the top of this report, and every claim in this document can be
 checked against the repository, the test suites and the live site.

@@ -10,11 +10,18 @@ Built with Laravel 13 and MySQL for the Web Design final project (2026).
 | --- | --- | --- |
 | Owner (admin) | `admin@nutmegspice.test` | `123` |
 | Guest diner (member) | `member@nutmegspice.test` | `123` |
+| Staff (service board) | `staff@nutmegspice.gd` | `123` |
 
 The site is behind a login gate, as the brief requires: every public page redirects to `/login`
 until you sign in, and only an `admin` account sees the dashboard. Table reservations are the one
 deliberate exception — a guest should not have to make an account to book a table — so `/book` is
 open to anyone.
+
+There are three kinds of account. A **diner** sees the public site. An account on the restaurant's
+own email domain — `nutmegspice.gd`, set in [`config/staff.php`](config/staff.php) — is **staff** and
+lands on a service board instead: the day's bookings, a code lookup, the "86" board and the inbox.
+The **owner** keeps the dashboard. The owner may open the staff board as well, but a staff account
+cannot open the owner's dashboard.
 
 ---
 
@@ -47,6 +54,20 @@ browser, so it survives a reload. Nothing about it needs a server round-trip.
 
 Changes made in the dashboard appear on the public menu immediately, and a cancelled reservation
 returns its seats to the times the public booking page offers.
+
+### The service board (staff)
+
+A colleague signs in with a work address and works a shift from one screen.
+
+| Page | What it does |
+| --- | --- |
+| **Today** `/staff` | Parties, covers, the next arrival, pending requests and messages still waiting on a reply |
+| **Reservations** `/staff/bookings` | The same book as the owner's, plus a six-digit **code lookup** so the host can find the table a guest shows at the door, and confirm or release a table |
+| **The "86" board** `/staff/menu` | Flip a dish's availability the moment it runs out, without leaving the floor |
+| **Inbox** `/staff/messages` | The contact messages, with **read** and **replied** flags so the team can share the job |
+
+The board reads and writes the same tables as the dashboard, so a table confirmed here is held and a
+dish switched off here leaves the public menu at once.
 
 ---
 
@@ -87,23 +108,30 @@ app/
       MessageController.php     inbox, read/unread toggle, delete
       BookingController.php     reservation book, confirm/cancel, delete
       MenuItemController.php    menu CRUD with validation
+    Staff/
+      DashboardController.php   the day's covers, the next arrival, outstanding jobs
+      BookingController.php     reservations, six-digit code lookup, confirm/release
+      MenuController.php        the "86" board — flip a dish's availability
+      MessageController.php     inbox with read and replied flags
   Http/Middleware/
     EnsureUserIsAdmin.php       'admin' guard → 403 for members
+    EnsureUserIsStaff.php       'staff' guard → 403 for diners, admits the owner
   Models/                       User, Category, MenuItem, Message, Booking
   Services/
     BookingCalendar.php         the seating rules and live availability
   Providers/AppServiceProvider.php   unread-count view composer, paginator style
 
 database/
-  migrations/                   8 tables, each documented in a comment block
+  migrations/                   10 migrations, each documented in a comment block
   seeders/                      MenuSeeder (16 dishes), DemoUserSeeder, MessageSeeder
   factories/                    User, Category, MenuItem, Message, Booking
 
 config/
   bookings.php                  timezone, slot length, capacity, party size, opening windows
+  staff.php                     the restaurant's own email domain (STAFF_EMAIL_DOMAIN)
 
 public/
-  css/app.css                   1,859 lines, 24 numbered sections
+  css/app.css                   2,004 lines, 25 numbered sections
   js/app.js                     826 lines, 14 features
   images/                       25 photographs (see credits below)
 
@@ -112,10 +140,11 @@ resources/views/
   pages/                        home, about, menu, gallery, contact, book
   auth/                         login (sign in and create account on one page)
   admin/                        dashboard, partials/nav, messages/, bookings/, menu/
+  staff/                        service board: dashboard, bookings/, menu/, messages/, partials/
 
-routes/web.php                  30 routes: guest, reservations (public), the gated pages, the admin dashboard
+routes/web.php                  35 routes: guest, reservations (public), the gated pages, the admin dashboard, the staff board
 scripts/smoke-test.mjs          end-to-end HTTP test against any base URL
-tests/Feature/                  4 suites, 40 tests, 173 assertions
+tests/Feature/                  5 suites, 54 tests, 231 assertions
 ```
 
 ---
@@ -145,20 +174,21 @@ php artisan migrate --seed
 php artisan serve        # or point Apache at the public/ directory
 ```
 
-`--seed` creates the 16-dish menu, the two demo accounts and three example messages.
+`--seed` creates the 16-dish menu, the three demo accounts and three example messages.
 
 ### Tests
 
 ```bash
-php artisan test                    # 40 feature tests, 173 assertions
+php artisan test                    # 54 feature tests, 231 assertions
 node scripts/smoke-test.mjs         # end-to-end HTTP checks against a running server
 BASE_URL=https://nutmeg-spice.onrender.com node scripts/smoke-test.mjs
 ```
 
 The smoke test creates a message, a dish and a reservation, then removes them again and re-reads the
-inbox and the reservation book to prove the demo data is exactly as it found it. It matches its own
-messages by their unique subject, not by email — a proxy in front of the site can rewrite email
-addresses, and a search for them would silently find nothing.
+inbox and the reservation book to prove the demo data is exactly as it found it. It also signs in as
+staff, checks that a diner is refused the service board, and looks a table up by its six-digit code.
+It matches its own messages by their unique subject, not by email — a proxy in front of the site can
+rewrite email addresses, and a search for them would silently find nothing.
 
 ---
 
@@ -228,9 +258,10 @@ shows the same warning); after that it responds normally.
 - **Every query** goes through Eloquent or the query builder, so values are bound as parameters — no string-concatenated SQL.
 - **Every form** carries a CSRF token; `PUT` and `DELETE` are sent with method spoofing (`_method`).
 - **Every route that writes** validates its input: `Rule::exists('categories','id')` for the section, `Rule::in()` for the photograph, numeric bounds for price and position, length bounds for text.
-- **Two locks on the dashboard**: `auth` sends guests to the login page, `admin` returns 403 to signed-in members. Both are covered by tests.
+- **Every behind-the-scenes route is guarded twice**: `auth` sends guests to the login page, then `admin` (the dashboard) or `staff` (the service board) returns **403** to anyone without the right role. All three are covered by tests.
 - **The reservation page is the one public exception**, and it is documented as such: it reads only the open slots and writes a validated booking. Every field is checked, the party size is bounded, and the chosen slot is re-checked on submit inside a transaction with a row lock, so the last table cannot be sold twice.
-- **Each throttled route names its own counter** (`throttle:5,1,login`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`). Laravel keys an unnamed throttle on the visitor's address rather than the route, so without the name ordinary booking traffic could spend the sign-in allowance and lock a visitor out of the login form.
+- **Each throttled route names its own counter** (`throttle:10,1,login`, `throttle:5,1,register`, `throttle:10,1,contact`, `throttle:30,1,availability`, `throttle:10,1,booking`). Laravel keys an unnamed throttle on the visitor's address rather than the route, so without the name ordinary booking traffic could spend the sign-in allowance and lock a visitor out of the login form. Sign-in allows ten attempts a minute, which leaves room for a shared office address (and for the verification suite, which makes five) while staying far below what a password-guessing run needs.
+- **The service board has its own gate**: a signed-in member who types `/staff` is refused with a 403 by the `staff` middleware, and only an address on the restaurant's own domain is granted the staff role in the first place.
 - **Session id is regenerated** on sign-in, so a pre-login session cannot be fixed by an attacker.
 - The menu photograph is chosen from a fixed list of files already in `public/images` — there is no upload path, so no user-supplied file can be written to the server.
 - Deleting a menu section that still has dishes fails loudly (`restrictOnDelete`) instead of orphaning them.

@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsStaff;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -26,10 +28,11 @@ return Application::configure(basePath: dirname(__DIR__))
             at: $trustedProxies === '*' ? '*' : explode(',', $trustedProxies),
         );
 
-        // 'admin' restricts a route to accounts with the admin role.
+        // 'admin' restricts a route to the owner's role; 'staff' admits anyone
+        // on the restaurant's own email domain (see config/staff.php).
         $middleware->alias([
-            'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
-            'staff' => \App\Http\Middleware\EnsureUserIsStaff::class,
+            'admin' => EnsureUserIsAdmin::class,
+            'staff' => EnsureUserIsStaff::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
