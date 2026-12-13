@@ -1000,6 +1000,8 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #49 | `docs/pr47-48-hash` | `a0ac7d4` | Recorded the PR #47 and #48 merge commits in the version-control table |
 | #50 | `feat/tab-icon` | `019d9ef` | Made the browser tab carry the restaurant's own logo: the nutmeg photograph rasterised to 32px / 64px PNGs and a 180px apple-touch-icon, served through the content-hash helper, replacing the drawn `favicon.svg` |
 | #51 | `docs/pr50-hash` | `cf279d9` | Recorded the PR #49 and #50 merge commits in the version-control table |
+| #52 | `docs/pr51-hash` | `55732ae` | Recorded the PR #51 merge commit in the version-control table |
+| #53 | `feat/tab-icon-circle` | `ace3ff4` | Cut the tab icon into a circle: the 32px and 64px PNGs clipped with a transparent surround, the 180px home-screen icon a circle on the site's cream |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
