@@ -982,6 +982,7 @@ history, including the small bookkeeping PRs that only record an earlier merge h
 | #43 | `docs/hosted-verification` | `4187528` | Refreshed § 6.7 after the hosted deploy: the booking form's "choose a time" hint, a fresh Ajax booking whose card carried code `277 286`, the member's `/my-bookings` page listing that table, the cleanup of both test rows, and the current versioned asset hashes |
 | #44 | `docs/pr42-43-hash` | `188c98c` | Recorded the PR #42 and #43 merge commits in the version-control table |
 | #45 | `fix/branded-error-pages` | `8e5df70` | Gave every error its own branded page during the look-and-feel pass: a shared error layout and one view per status (403, 404, 419, 429, 500, 503) that reuse the site's palette and its pre-paint theme read, draw the status large, and always offer a route home, with four feature tests |
+| #46 | `docs/error-pages` | `6f4ed22` | Recorded the error pages and the look-and-feel pass in this report and the README, and reconciled every figure the fix moved (68 tests, 2,186 CSS lines in 27 sections) |
 
 Commit messages state the change and the reason, for example
 `fix: put every menu photo on the dish it actually shows` and
